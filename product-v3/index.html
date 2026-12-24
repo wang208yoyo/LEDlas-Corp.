@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LEDlas 產品介紹</title>
+<style>
+:root{
+  --bg:#05070c; --ink:#e9edf6; --mute:#a7afc2; --line:rgba(170,185,220,.18);
+  --ir:#c8323f; --green:#46d98a; --uv:#9b74ff; --rim:#6f8cff;
+  --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --mono:"SFMono-Regular",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+body{font-size:16px;line-height:1.65}
+img{display:block;max-width:100%}
+
+/* ---- 手機外框（只在寬螢幕的示範模式顯示） ---- */
+#demo{min-height:100vh;display:flex;align-items:center;justify-content:center;gap:40px;padding:30px 20px;
+  background:radial-gradient(60vmax 40vmax at 70% 40%,rgba(111,140,255,.10),transparent 70%),#0b0e15}
+#demo aside{max-width:340px;color:#c9cfdd;font-size:15px}
+#demo aside h1{font-size:22px;font-weight:500;margin:0 0 12px;color:#fff}
+#demo aside ol{padding-left:20px;margin:10px 0 0}
+#demo aside li{margin:6px 0}
+#demo aside .tag{display:inline-block;font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--rim);border:1px solid rgba(111,140,255,.4);padding:2px 8px;border-radius:3px;margin-bottom:12px}
+.phone{position:relative;width:390px;height:780px;border-radius:46px;background:#000;padding:12px;box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 2px #2a2f3a inset;flex:none}
+.screen{position:relative;width:100%;height:100%;border-radius:36px;overflow:hidden;background:#8fa6c9}
+@media (max-width:820px){
+  #demo{padding:0;display:block;background:var(--bg)}
+  #demo aside{display:none}
+  .phone{width:100%;height:100vh;height:100dvh;border-radius:0;padding:0;box-shadow:none}
+  .screen{border-radius:0}
+}
+body.liff #demo{display:block;padding:0}
+body.liff #demo aside,body.liff .chat{display:none}
+body.liff .phone{width:100%;height:100vh;height:100dvh;border-radius:0;padding:0;box-shadow:none}
+body.liff .screen{border-radius:0}
+body.liff .sheet{top:0;border-radius:0;transform:none!important}
+body.liff .sheet .grab,body.liff .sheet .x{display:none}
+
+/* ---- 仿 LINE 聊天室 ---- */
+.chat{position:absolute;inset:0;display:flex;flex-direction:column;background:#7d94b8}
+.chat .top{height:88px;padding:44px 16px 0;display:flex;align-items:center;gap:10px;background:#fff;color:#111;font-weight:600;font-size:17px}
+.chat .top .bk{font-size:22px;font-weight:400;margin-right:4px}
+.chat .top small{display:block;font-size:11px;font-weight:400;color:#5b6dd6}
+.chat .log{flex:1;overflow:auto;padding:14px 12px 10px}
+.msg{display:flex;gap:8px;margin:10px 0;align-items:flex-end}
+.msg .av{width:34px;height:34px;border-radius:50%;background:#2e3c76;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700}
+.msg .bb{background:#fff;color:#111;border-radius:16px;padding:9px 12px;font-size:14px;max-width:240px;line-height:1.5}
+.msg.me{justify-content:flex-end}
+.msg.me .bb{background:#8de055}
+.msg .tm{font-size:10px;color:#e8edf7}
+.flex{width:250px;background:#fff;border-radius:16px;overflow:hidden;color:#111;box-shadow:0 1px 0 rgba(0,0,0,.08)}
+.flex .hero{height:150px;background:#05070c center/cover no-repeat;position:relative}
+.flex .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 50%,rgba(5,7,12,.7))}
+.flex .hero b{position:absolute;left:12px;bottom:8px;z-index:1;color:#fff;font-size:12px;letter-spacing:.14em;font-family:var(--mono)}
+.flex .bd{padding:12px 14px}
+.flex h4{margin:0;font-size:16px}
+.flex p{margin:4px 0 10px;font-size:13px;color:#555}
+.flex button{width:100%;border:0;border-radius:8px;padding:10px;background:#2e3c76;color:#fff;font-size:14px;font-weight:600;cursor:pointer}
+.chat .menu{display:grid;grid-template-columns:1fr 2fr;grid-template-rows:56px 56px;background:#f3f5fb;border-top:1px solid #d5dbe8}
+.chat .menu div{display:flex;align-items:center;justify-content:center;font-size:13px;color:#2e3c76;border-right:1px solid #d5dbe8;border-bottom:1px solid #d5dbe8;cursor:pointer}
+.chat .menu .big{grid-row:1;grid-column:2;font-weight:600;background:#e8ecf8}
+.chat .bar{height:40px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;color:#333;border-top:1px solid #e4e7ee}
+
+/* ---- LIFF 視窗（Tall 大小：約佔螢幕 80%，由下往上滑出） ---- */
+.sheet{position:absolute;left:0;right:0;bottom:0;top:18%;background:var(--bg);border-radius:14px 14px 0 0;transform:translateY(102%);transition:transform .38s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;overflow:hidden;z-index:5}
+.sheet.open{transform:none}
+.sheet .grab{height:44px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#fff;color:#111;font-size:14px;font-weight:600}
+.sheet .grab small{display:block;font-size:10px;color:#888;font-weight:400}
+.sheet .x{font-size:22px;cursor:pointer;padding:4px 8px}
+.page{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;position:relative}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .3s;z-index:4}
+.dim.on{opacity:1;pointer-events:auto}
+
+/* ---- 產品介紹頁本體 ---- */
+.hero3d{position:relative;height:360px;background:radial-gradient(70% 60% at 55% 45%,rgba(111,140,255,.18),transparent 70%),linear-gradient(180deg,#070b16,#05070c)}
+.hero3d canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+.hero3d .ttl{position:absolute;left:18px;top:16px;z-index:1;pointer-events:none}
+.hero3d .ttl span{font-family:var(--mono);font-size:11px;letter-spacing:.22em;color:var(--mute)}
+.hero3d .ttl h2{margin:4px 0 0;font-size:26px;font-weight:300;letter-spacing:.06em}
+.hero3d .hint{position:absolute;left:0;right:0;bottom:62px;text-align:center;font-size:12px;color:var(--mute);pointer-events:none;transition:opacity .6s}
+.hero3d .fb{position:absolute;inset:40px 20px 70px;display:none;align-items:center;justify-content:center}
+.nofx .hero3d .fb{display:flex}
+.wl{position:absolute;left:14px;right:14px;bottom:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;z-index:1}
+.wl button{border:1px solid var(--line);background:rgba(10,14,24,.75);color:var(--ink);border-radius:10px;padding:8px 0;font-family:var(--mono);font-size:13px;cursor:pointer}
+.wl button i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.wl button.on{border-color:currentColor}
+.wl button[data-w="1064"]{color:#ff7a86}.wl button[data-w="1064"] i{background:var(--ir)}
+.wl button[data-w="532"]{color:#7ff0b0}.wl button[data-w="532"] i{background:var(--green)}
+.wl button[data-w="266"]{color:#c2a8ff}.wl button[data-w="266"] i{background:var(--uv)}
+.ld{position:absolute;inset:44px 16px 64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:opacity .6s;pointer-events:none;z-index:1}
+.ld img{width:88%;max-height:70%;object-fit:contain;opacity:.55;filter:saturate(.8)}
+.ld span{font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--mute)}
+.exb{position:absolute;right:14px;top:16px;z-index:2;border:1px solid var(--line);background:rgba(10,14,24,.75);color:var(--ink);border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer}
+.exb.on{background:#e9edf6;color:#05070c}
+.wcap{padding:12px 18px 0;font-size:14px;color:#c9cfdd;min-height:58px}
+
+.tabs{position:sticky;top:0;z-index:3;display:flex;gap:6px;padding:14px 14px 10px;background:linear-gradient(180deg,var(--bg) 80%,rgba(5,7,12,0))}
+.tabs button{flex:1;border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:999px;padding:7px 0;font-size:13px;cursor:pointer}
+.tabs button.on{background:#e9edf6;color:#05070c;border-color:#e9edf6;font-weight:600}
+.prod{display:none;padding:0 16px 8px}
+.prod.on{display:block;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.prod .ph{border-radius:12px;overflow:hidden;background:#0c111c;border:1px solid var(--line)}
+.prod .ph img{width:100%;height:190px;object-fit:cover}
+.prod h3{margin:14px 0 0;font-size:22px;font-weight:400;letter-spacing:.03em}
+.prod .t{margin:2px 0 10px;color:var(--mute);font-size:14px}
+.spec{width:100%;border-collapse:collapse;font-size:14px}
+.spec th{text-align:left;font-weight:400;color:var(--mute);padding:8px 0;border-top:1px solid var(--line);width:36%;vertical-align:top}
+.spec td{padding:8px 0;border-top:1px solid var(--line);font-family:var(--mono);font-size:13px}
+.note{font-size:12px;color:#7f879a;margin:10px 0 0}
+
+.sec{padding:26px 16px 6px}
+.sec h4{margin:0 0 12px;font-size:13px;font-family:var(--mono);letter-spacing:.2em;color:var(--mute);font-weight:400}
+.apps{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.app{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0a0e18;cursor:pointer}
+.app img{width:100%;height:92px;object-fit:cover;opacity:.9}
+.app div{padding:8px 10px 10px}
+.app b{display:block;font-size:14px;font-weight:500}
+.app span{font-size:12px;color:var(--mute)}
+.app p{display:none;margin:6px 0 0;font-size:12.5px;color:#c9cfdd;line-height:1.55}
+.app.open p{display:block}
+.app.open{grid-column:1/-1}
+.app.open img{height:150px}
+
+.why{list-style:none;margin:0;padding:0}
+.why li{display:grid;grid-template-columns:22px 1fr;gap:8px;padding:10px 0;border-top:1px solid var(--line);font-size:14px;color:#d3d8e4}
+.why li::before{content:"";width:8px;height:8px;margin-top:8px;border-radius:50%;background:var(--rim);box-shadow:0 0 10px var(--rim)}
+
+.cta{position:sticky;bottom:0;z-index:3;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(5,7,12,0),var(--bg) 35%);display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
+.cta button{border:0;border-radius:12px;padding:13px 0;font-size:15px;font-weight:600;cursor:pointer}
+.cta .b1{background:#1a2133;color:var(--ink);border:1px solid var(--line)}
+.cta .b2{background:var(--rim);color:#fff}
+.toast{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:rgba(20,24,36,.95);color:#fff;font-size:13px;padding:10px 14px;border-radius:10px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9;white-space:nowrap}
+.toast.on{opacity:1}
+.foot{padding:18px 16px 8px;font-size:12px;color:#6f778a;text-align:center}
+</style>
+</head>
+<body>
+<div id="demo">
+  <aside>
+    <span class="tag">示範 · 只給你看</span>
+    <h1>LINE 裡的產品介紹（暗場風格）</h1>
+    <p>右邊是手機畫面。這是客戶在 LINE 聊天室裡會看到的樣子：</p>
+    <ol>
+      <li>bot 傳來一張產品卡片，按「看產品介紹」。</li>
+      <li>產品頁從下面滑出來，蓋住約八成畫面，<b>聊天室還在後面</b>，客戶不會跳離 LINE。</li>
+      <li>上方 3D 雷射頭可以用手指左右轉，按 1064／532／266 換光色。</li>
+      <li>按「我想詢價」會把問題送回聊天室，bot 接著問規格。</li>
+    </ol>
+    <p style="color:#8a93a8;font-size:13px;margin-top:14px">在手機上打開這個連結，會直接以全螢幕顯示手機畫面。</p>
+  </aside>
+
+  <div class="phone"><div class="screen">
+    <div class="chat">
+      <div class="top"><span class="bk">‹</span><div>Ledlas.test<small>LEDlas 雷大光電</small></div></div>
+      <div class="log" id="log">
+        <div class="msg me"><span class="tm">下午 3:02</span><div class="bb">請介紹你們的產品</div></div>
+        <div class="msg"><div class="av">LED<br>las</div><div class="bb">我們的核心產品是 LED 泵浦的 Nd:YAG 脈衝雷射，還有增益模組和 QCW 電源。點下面的卡片可以看 3D 介紹 👇</div></div>
+        <div class="msg"><div class="av">LED<br>las</div>
+          <div class="flex">
+            <div class="hero" id="flexHero"><b>LEDlas · PRODUCTS</b></div>
+            <div class="bd"><h4>LED 泵浦固態雷射</h4><p>雷射頭、增益模組、QCW 電源，可轉動的 3D 介紹。</p><button id="openBtn">看產品介紹</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="menu"><div>參展訊息</div><div class="big" id="menuProd">產品介紹</div><div>詢價諮詢</div><div>聯絡我們</div><div>官網</div></div>
+      <div class="bar">選單 ▾</div>
+    </div>
+    <div class="dim" id="dim"></div>
+
+    <div class="sheet" id="sheet">
+      <div class="grab"><div>LEDlas 產品介紹<small>liff.line.me</small></div><span class="x" id="closeBtn">✕</span></div>
+      <div class="page" id="page">
+        <div class="hero3d" id="hero3d">
+          <canvas id="cv"></canvas>
+          <div class="fb"><img src="../assets/img/p_laser.webp" loading="eager" alt="QL-E1064-8100 雷射頭"></div>
+          <div class="ttl"><span>LED-PUMPED · Nd:YAG</span><h2 style="font-size:22px">QL-E1064-8100</h2></div>
+          <div class="ld" id="ld"><img src="../assets/img/p_laser.webp" alt=""><span id="ldt">載入 3D 模型…</span></div>
+          <button class="exb" id="exb">爆炸圖</button>
+          <div class="hint" id="hint">← 用手指左右拖曳轉動 →</div>
+          <div class="wl">
+            <button data-w="1064" class="on"><i></i>1064</button>
+            <button data-w="532"><i></i>532</button>
+            <button data-w="266"><i></i>266</button>
+          </div>
+        </div>
+        <div class="wcap" id="wcap"></div>
+
+        <div class="tabs" id="tabs">
+          <button data-p="laser" class="on">雷射頭</button>
+          <button data-p="gain">增益模組</button>
+          <button data-p="psu">QCW 電源</button>
+        </div>
+
+        <div class="prod on" data-p="laser">
+          <div class="ph"><img src="../assets/img/p_laser.webp" loading="eager" alt="QL-E1064-8100 雷射頭實機照"></div>
+          <h3>QL-E1064-8100</h3>
+          <p class="t">LED 泵浦電光 Q 開關 Nd:YAG 雷射</p>
+          <table class="spec">
+            <tr><th>波長</th><td>1064 nm（可選配 532 nm 模組；266 nm 請洽業務）</td></tr>
+            <tr><th>脈衝能量</th><td>&gt; 100 mJ @ 10 Hz</td></tr>
+            <tr><th>脈寬</th><td>&gt; 10 ns</td></tr>
+            <tr><th>重複頻率</th><td>10–50 Hz</td></tr>
+            <tr><th>峰值功率</th><td>&gt; 20 MW</td></tr>
+            <tr><th>冷卻／電源</th><td>水冷／100–240 VAC、1.5 kW</td></tr>
+          </table>
+        </div>
+        <div class="prod" data-p="gain">
+          <div class="ph"><img src="../assets/img/p_gain.webp" loading="lazy" alt="M-1064-B8120 增益模組實機照"></div>
+          <h3>M-1064-B8120</h3>
+          <p class="t">LED 泵浦 Nd:YAG 雷射增益模組</p>
+          <table class="spec">
+            <tr><th>波長</th><td>1064 nm</td></tr>
+            <tr><th>脈衝能量</th><td>&gt; 1.2 J @ 10 Hz</td></tr>
+            <tr><th>平均功率</th><td>&gt; 80 W @ 100 Hz</td></tr>
+            <tr><th>連續波</th><td>&gt; 50 W</td></tr>
+            <tr><th>脈衝頻率</th><td>10–1000 Hz 至 CW</td></tr>
+            <tr><th>尺寸重量</th><td>188 × 75 × 56.2 mm、&lt; 1.5 kg</td></tr>
+          </table>
+        </div>
+        <div class="prod" data-p="psu">
+          <div class="ph"><img src="../assets/img/p_psu.webp" loading="lazy" alt="QCW 脈衝電源實機照"></div>
+          <h3>QCW Pulse Supply</h3>
+          <p class="t">高功率 QCW 脈衝電源供應器</p>
+          <table class="spec">
+            <tr><th>輸出電流</th><td>0–600 A</td></tr>
+            <tr><th>輸出電壓</th><td>50–120 V</td></tr>
+            <tr><th>穩定度</th><td>±0.5% FS</td></tr>
+            <tr><th>脈寬</th><td>50–750 μs</td></tr>
+            <tr><th>頻率</th><td>1–1000 Hz</td></tr>
+            <tr><th>觸發</th><td>內部／外部</td></tr>
+          </table>
+        </div>
+        <p class="note" style="padding:0 16px">產品持續改進，實際規格以業務確認為準。</p>
+
+        <div class="sec">
+          <h4>用在哪裡 · 點開看說明</h4>
+          <div class="apps" id="apps">
+            <div class="app"><img src="../assets/img/drill.webp" loading="lazy" alt="雷射鑽孔火花"><div><b>雷射鑽孔</b><span>金屬、矽、碳化矽</span><p>奈秒脈衝能量集中，適合在硬脆材料上做微孔與精細加工。</p></div></div>
+            <div class="app"><img src="../assets/img/libs.webp" loading="lazy" alt="LIBS 光譜"><div><b>LIBS 光譜分析</b><span>元素成分檢測</span><p>一發脈衝在樣品表面產生微小電漿，從光譜看出含有哪些元素，不需化學前處理。</p></div></div>
+            <div class="app"><img src="../assets/img/acoustic.webp" loading="lazy" alt="光聲成像影像"><div><b>光聲成像</b><span>生醫影像</span><p>雷射脈衝讓組織放出超音波，偵測後得到皮膚下的影像。（影像 Courtesy of Prof. Meng-Lin Li, NTHU）</p></div></div>
+            <div class="app"><img src="../assets/img/g_conv.webp" loading="lazy" alt="532 nm 綠光"><div><b>波長轉換</b><span>532／266 nm</span><p>同一台雷射頭接上轉換盒，就能輸出綠光或紫外光，一個平台多種應用。</p></div></div>
+          </div>
+        </div>
+
+        <div class="sec">
+          <h4>為什麼用 LED 泵浦</h4>
+          <ul class="why">
+            <li>壽命長：LED 緩慢、可預期地衰減，官網資料可運作 10,000 小時以上。</li>
+            <li>熱負載低：泵浦溫和，減少晶體與光學元件的熱應力。</li>
+            <li>維護少、總持有成本低：沒有燈管要定期更換。</li>
+          </ul>
+        </div>
+        <div class="foot">雷大光電股份有限公司 LEDlas Corp. · www.ledlas.com</div>
+
+        <div class="cta"><button class="b1" id="specBtn">我想看規格書</button><button class="b2" id="quoteBtn">我想詢價</button></div>
+      </div>
+      <div class="toast" id="toast"></div>
+    </div>
+  </div></div>
+</div>
+
+<script>var LDN=0;function LD(){LDN++;var t=document.getElementById('ldt');if(t)t.textContent='載入 3D 模型… '+Math.round(LDN/4*100)+'%';}</script>
+<script defer src="../vendor/three.min.js" onload="LD()"></script>
+<script charset="utf-8" async src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script defer src="../assets/real.js" onload="LD()"></script>
+<script defer src="../assets/logo.js" onload="LD()"></script>
+<script defer src="../assets/ledlas3d.js" onload="LD()"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  /* ===== 設定：在 LINE Developers 建好 LIFF 後，把 LIFF ID 填在這裡 ===== */
+  var LIFF_ID = '';
+
+  document.getElementById('flexHero').style.backgroundImage = 'url(../assets/img/p_laser.webp)';
+
+  var inLiff = false;
+  var live = /[?&]live\b/.test(location.search);  // 從 LINE 訊息的按鈕打開：直接全螢幕顯示產品頁
+  var OA = '@988fcvpl';  // LINE 官方帳號 ID
+  if (LIFF_ID && window.liff) {
+    liff.init({ liffId: LIFF_ID }).then(function(){ inLiff = liff.isInClient(); if (inLiff) { document.body.classList.add('liff'); start(); } }).catch(function(){});
+  }
+
+  var sheet = document.getElementById('sheet'), dim = document.getElementById('dim'), toast = document.getElementById('toast');
+  function open(){ sheet.classList.add('open'); dim.classList.add('on'); start(); }
+  function close(){ sheet.classList.remove('open'); dim.classList.remove('on'); }
+  document.getElementById('openBtn').onclick = open;
+  document.getElementById('menuProd').onclick = open;
+  document.getElementById('closeBtn').onclick = close;
+  dim.onclick = close;
+  function say(t){ toast.textContent = t; toast.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(function(){ toast.classList.remove('on'); }, 2200); }
+
+  // 送訊息回聊天室：真的 LIFF 用 liff.sendMessages；示範模式就在仿聊天室加一則
+  var cur = 'laser', names = { laser:'QL-E1064-8100 雷射頭', gain:'M-1064-B8120 增益模組', psu:'QCW 脈衝電源' };
+  function send(text){
+    if (live && !inLiff) { location.href = 'https://line.me/R/oaMessage/' + encodeURIComponent(OA) + '/?' + encodeURIComponent(text); return; }
+    if (inLiff) { liff.sendMessages([{ type:'text', text:text }]).then(function(){ liff.closeWindow(); }).catch(function(){ say('無法送出，請直接在聊天室輸入'); }); return; }
+    close();
+    var log = document.getElementById('log');
+    var m = document.createElement('div'); m.className = 'msg me'; m.innerHTML = '<span class="tm">剛剛</span><div class="bb"></div>'; m.querySelector('.bb').textContent = text; log.appendChild(m);
+    setTimeout(function(){
+      var r = document.createElement('div'); r.className = 'msg';
+      r.innerHTML = '<div class="av">LED<br>las</div><div class="bb">好的！為了幫您轉給業務評估，請問主要用途是什麼？需要的脈衝能量或重複頻率大約多少呢？</div>';
+      log.appendChild(r); log.scrollTop = log.scrollHeight;
+    }, 900);
+    log.scrollTop = log.scrollHeight;
+  }
+  document.getElementById('quoteBtn').onclick = function(){ send('我想詢價：' + names[cur]); };
+  document.getElementById('specBtn').onclick = function(){ send('我想看 ' + names[cur] + ' 的規格書'); };
+
+  document.querySelectorAll('#tabs button').forEach(function(b){
+    b.onclick = function(){
+      cur = b.getAttribute('data-p');
+      document.querySelectorAll('#tabs button').forEach(function(x){ x.classList.toggle('on', x === b); });
+      document.querySelectorAll('.prod').forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-p') === cur); });
+    };
+  });
+  document.querySelectorAll('.app').forEach(function(a){ a.onclick = function(){ a.classList.toggle('open'); }; });
+
+  var CAPS = {
+    '1064':'1064 nm 紅外光：Nd:YAG 的基本波長，眼睛看不見，用於鑽孔、LIBS、光聲成像。',
+    '532':'532 nm 綠光：接上轉換盒把波長減半，適合需要可見光或較短波長的加工與量測。',
+    '266':'266 nm 紫外光：再轉一次，光子能量更高，適合精細加工與特殊材料。'
+  };
+  var wcap = document.getElementById('wcap'); wcap.textContent = CAPS['1064'];
+
+  /* ===== 3D：真實雷射頭模型，可拖曳轉動 ===== */
+  var started = false;
+  if (live) setTimeout(function(){ document.body.classList.add('liff'); start(); }, 0);
+  function start(){
+    if (started) return; started = true;
+    var host = document.getElementById('hero3d'), cv = document.getElementById('cv');
+    var renderer, scene, cam, rig, wrap, conv1, conv2, c1y, c2y, beams = [], phs = [];
+    try {
+      if (!window.THREE || !window.LEDLAS3D) throw 0;
+      renderer = new THREE.WebGLRenderer({ canvas:cv, antialias:true, alpha:true });
+      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));  // 手機省電、不卡
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
+      renderer.setClearColor(0, 0);
+      scene = new THREE.Scene();
+      cam = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
+      LEDLAS3D.env(renderer, scene, { intensity:0.75, base:0x060a14, rim:0x6f8cff });
+      scene.add(new THREE.HemisphereLight(0x8090c0, 0x05060a, 0.15));
+      var spot = new THREE.SpotLight(0xfff4e8, 1.7, 40, 0.5, 0.65, 1.2); spot.position.set(1.5, 9, 4.5); scene.add(spot, spot.target);
+      var rl = new THREE.DirectionalLight(0x6f8cff, 1.6); rl.position.set(-5, 2.5, -5); scene.add(rl);
+      var fl = new THREE.DirectionalLight(0xffffff, 0.45); fl.position.set(0, 1, 8); scene.add(fl);
+      rig = new THREE.Group(); scene.add(rig);
+      wrap = LEDLAS3D.build('laser'); rig.add(wrap);
+      var GAP = 0.25;
+      conv1 = LEDLAS3D.build('conv532'); conv2 = LEDLAS3D.build('conv266');
+      conv1.position.copy(wrap.userData.aperture).add(new THREE.Vector3(GAP, 0, 0)).sub(conv1.userData.inPort);
+      conv2.position.copy(conv1.position).add(conv1.userData.outPort).add(new THREE.Vector3(GAP, 0, 0)).sub(conv2.userData.inPort);
+      c1y = conv1.position.y; c2y = conv2.position.y; wrap.add(conv1, conv2);
+      function mk(color, from){
+        var b = LEDLAS3D.beam(12, color); b.position.copy(from); b.userData.mats = [];
+        b.traverse(function(o){ if (o.isMesh) { o.material.toneMapped = false; b.userData.mats.push(o.material); } });
+        var ph = LEDLAS3D.photons(12, color, { n:900, rad:0.2, size:0.07, cloud:0.2 }); b.add(ph); b.userData.ph = ph.material; phs.push(ph.material);
+        wrap.add(b); return b;
+      }
+      beams = [ mk(0xc8323f, wrap.userData.aperture), mk(0x46d98a, conv1.position.clone().add(conv1.userData.outPort)), mk(0x9b74ff, conv2.position.clone().add(conv2.userData.outPort)) ];
+      var sh = LEDLAS3D.shadow(4.4, 1.9, 0x000000, 0.6); sh.position.y = -wrap.userData.size.y / 2 + 0.002; wrap.add(sh);
+    } catch (e) { document.body.classList.add('nofx'); return; }
+
+    var W = 0, H = 0;
+    function resize(){ W = host.clientWidth; H = host.clientHeight; renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix();
+      var us = H * renderer.getPixelRatio() / (2 * Math.tan(cam.fov * Math.PI / 360)); phs.forEach(function(m){ m.uniforms.uScale.value = us; }); }
+    addEventListener('resize', resize); resize(); setTimeout(resize, 450);
+
+    // 波長切換
+    var wl = 1064, k1 = 0, k2 = 0, exOn = false, exK = 0, firstDone = false;
+    var exb = document.getElementById('exb');
+    exb.onclick = function(){ exOn = !exOn; exb.classList.toggle('on', exOn); exb.textContent = exOn ? '收合' : '爆炸圖'; wcap.textContent = exOn ? '爆炸圖：上蓋升起，可以看到共振腔裡的光學元件；LED 泵浦模組是密封的一體式模組。' : CAPS[wl]; };
+    document.querySelectorAll('.wl button').forEach(function(b){
+      b.onclick = function(){ wl = +b.getAttribute('data-w'); document.querySelectorAll('.wl button').forEach(function(x){ x.classList.toggle('on', x === b); }); wcap.textContent = CAPS[wl]; };
+    });
+
+    // 拖曳轉動（只吃左右方向，上下滑動仍可捲動頁面）
+    var ry = -0.55, vy = 0, drag = false, sx = 0, sy = 0, lock = 0, touched = false, idle = 0, hint = document.getElementById('hint');
+    function down(x, y){ drag = true; sx = x; sy = y; lock = 0; vy = 0; }
+    function move(x, y, e){
+      if (!drag) return; var dx = x - sx, dy = y - sy;
+      if (!lock) { if (Math.abs(dx) > 6) lock = 1; else if (Math.abs(dy) > 6) { lock = 2; drag = false; return; } else return; }
+      if (e && e.cancelable) e.preventDefault();
+      vy = dx * 0.012; ry += vy; sx = x; sy = y;
+      if (!touched) { touched = true; hint.style.opacity = 0; }
+    }
+    cv.addEventListener('touchstart', function(e){ var t = e.touches[0]; down(t.clientX, t.clientY); }, { passive:true });
+    cv.addEventListener('touchmove', function(e){ var t = e.touches[0]; move(t.clientX, t.clientY, e); }, { passive:false });
+    cv.addEventListener('touchend', function(){ drag = false; });
+    cv.addEventListener('mousedown', function(e){ down(e.clientX, e.clientY); });
+    addEventListener('mousemove', function(e){ move(e.clientX, e.clientY); });
+    addEventListener('mouseup', function(){ drag = false; });
+
+    function sm(t){ t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
+    function setBeam(b, len, a){ b.visible = len > 0.02 && a > 0.01; b.scale.x = Math.max(0.001, len / 12);
+      b.userData.mats.forEach(function(m, j){ m.opacity = [0.9, 0.55, 0.22, 0.08][j] * a; }); b.userData.ph.uniforms.uA.value = slow.lite ? 0 : a * 1.4; }
+    var last = performance.now(), clock = 0, slow = { t: 0, n: 0, done: false, lite: false };
+    function frame(now){
+      requestAnimationFrame(frame);
+      if (document.hidden || !sheet.classList.contains('open') && !document.body.classList.contains('liff')) { last = now; return; }
+      var dt = Math.min(0.1, (now - last) / 1000); last = now; clock += dt;
+      slow.t += dt; slow.n++;
+      if (!slow.done && slow.t > 2) {  // 手機太慢就降畫質：解析度 1、關掉光子粒子
+        if (slow.t / slow.n > 0.045) { renderer.setPixelRatio(1); resize(); phs.forEach(function(m){ m.uniforms.uA.value = 0; }); slow.lite = true; }
+        slow.done = true;
+      }
+      if (drag) idle = 0; else { idle += dt; vy *= Math.pow(0.04, dt); ry += vy; if (!touched || idle > 2.5) ry += dt * 0.45 * Math.min(1, touched ? (idle - 2.5) : 1); }  // 放手 2.5 秒後繼續自動轉
+      var t1 = wl <= 532 ? 1 : 0, t2 = wl === 266 ? 1 : 0, k = 1 - Math.exp(-dt * 5);
+      k1 += (t1 - k1) * k; k2 += (t2 - k2) * k;
+      var a1 = sm(k1), a2 = sm(k2);
+      exK += ((exOn ? 1 : 0) - exK) * k; LEDLAS3D.setExplode(wrap, sm(exK));
+      conv1.visible = a1 > 0.01; conv1.position.y = c1y + (1 - a1) * 3;
+      conv2.visible = a2 > 0.01; conv2.position.y = c2y + (1 - a2) * 3;
+      var g = 0.31, d1 = sm((k1 - 0.85) / 0.15), d2 = sm((k2 - 0.85) / 0.15);
+      setBeam(beams[0], 12 * (1 - d1) + g * d1, 1);
+      setBeam(beams[1], (12 * (1 - d2) + g * d2) * d1, d1);
+      setBeam(beams[2], 12 * d2, d2);
+      phs.forEach(function(m){ m.uniforms.uT.value = clock; });
+      rig.rotation.y = ry;
+      var span = 2.2 + 0.9 * a1 + 0.7 * a2;
+      wrap.position.x = -0.45 * a1 - 0.35 * a2;
+      var dist = Math.max(7.6, span * 2.6 / Math.max(0.55, cam.aspect));
+      cam.position.set(0, dist * (0.32 + 0.22 * exK), dist); cam.lookAt(0, -0.05 + 0.3 * exK, 0);
+      renderer.render(scene, cam);
+      if (!firstDone) { firstDone = true; document.getElementById('ld').style.opacity = 0; }
+    }
+    requestAnimationFrame(frame);
+  }
+});
+</script>
+</body>
+</html>

@@ -268,7 +268,7 @@ window.LEDLAS_LOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABAAAAAEYCAYAAA
 /* LEDLAS3D：雷大光電三款產品的簡化 3D 模型（Three.js r128，全域 THREE）。
    用法：
      const g = LEDLAS3D.build('laser' | 'gain' | 'psu');   // 回傳 THREE.Group，已置中，最長邊約 3 單位
-     LEDLAS3D.setExplode(g, t);        // t 0..1，爆炸圖（laser：上蓋升起露出共振腔；gain：外殼板展開；psu：上蓋升起）
+     LEDLAS3D.setExplode(g, t);        // t 0..1，爆炸圖（laser：上蓋升起露出共振腔；gain：密封不展開；psu：上蓋升起）
      LEDLAS3D.env(renderer, scene, {tint:0xffffff, intensity:1}); // 攝影棚環境反射（金屬才會好看）
      LEDLAS3D.lights(scene, {key:0xffffff, rim:0x88aaff, ambient:0.5});
      LEDLAS3D.lineArt(g, {fill:0xffffff, line:0x1b2a4a, keepTextures:false}); // 轉成線稿/藍圖風
@@ -281,7 +281,7 @@ window.LEDLAS_LOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABAAAAAEYCAYAAA
    材質：外殼是 MeshPhysicalMaterial（material.userData.finish === 'anodized'），不鏽鋼件 finish === 'steel'；
          一定要先呼叫 env() 才有反射。建議 renderer.toneMapping = ACESFilmicToneMapping、toneMappingExposure 約 1.0–1.25。
    座標：laser / gain 的長軸是 X，出光方向 +X；psu 的前面板朝 +Z；Y 朝上。
-   名稱：g.getObjectByName('beam')（laser 內部光束）、'rod'（晶棒）、'leds'（LED 顆粒群組）、'lid'、'screen'。 */
+   名稱：g.getObjectByName('beam')（laser 內部光束）、'rod'（晶棒）、'lid'、'screen'。 */
 (function (root) {
   var T = root.THREE, L = {};
 
@@ -556,7 +556,6 @@ window.LEDLAS_LOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABAAAAAEYCAYAAA
     var blk = ANO(0x131418, { r: 0.5, cc: 0.25 }), steel = STEEL(), rubber = M(0x0b0b0d, { m: 0.1, r: 0.62 }), pcb = M(0xb87333, { m: 0.9, r: 0.3 });
     var S = 0.95, LB = 1.9, t = 0.06;
     // 外殼板（內部構造屬機密，不建模）
-    var leds = grp('leds'); g.add(leds);
     [[0, 1], [0, -1], [1, 0], [-1, 0]].forEach(function (d, i) {
       var dz = d[0], dy = d[1], panel = grp('panel' + i);
       var w = dy ? S : t, h = dy ? t : S - 2 * t;
@@ -565,7 +564,7 @@ window.LEDLAS_LOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABAAAAAEYCAYAAA
       if (dz === 1) { var lg = plane(1.6, 0.5, logoTex('#e6e8ec', true)); lg.position.set(0, 0, t / 2 + 0.003); panel.add(lg); }
       if (dz === -1) { var lg2 = plane(1.6, 0.5, logoTex('#e6e8ec', true)); lg2.rotation.y = Math.PI; lg2.position.set(0, 0, -t / 2 - 0.003); panel.add(lg2); }
       if (dy === 1) { screws(panel, steel, [[-0.85, t / 2, 0.38], [-0.85, t / 2, -0.38], [0.85, t / 2, 0.38], [0.85, t / 2, -0.38], [0, t / 2, 0.38], [0, t / 2, -0.38]], 'y', 0.03); }
-      g.add(ex(panel, 0, dy * 0.85, dz * 0.85));
+      g.add(panel);
     });
     var rod = cyl(0.065, LB + 0.1, new T.MeshStandardMaterial({ color: 0xe2b8ff, emissive: 0x8a3dff, emissiveIntensity: 0.55, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.92 }), 'x');
     rod.name = 'rod'; g.add(rod);

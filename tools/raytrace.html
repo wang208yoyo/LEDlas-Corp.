@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW" data-theme="ledlas">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>光線來回追跡沙盒｜雷大光電 LEDlas</title>
+<style>
+/* tokens：取自 設計規範/tokens.css（共用 :root、ledlas 主題、減少動態），內嵌 */
+:root{
+  --font-sans:"Noto Sans TC","Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono","SFMono-Regular",Menlo,Consolas,"Noto Sans Mono CJK TC",monospace;
+  --pill:999px;
+  --tap-min:44px;               /* 可點元素最小高度 */
+  --maxw-text:34em;             /* 內文行寬上限 */
+}
+[data-theme="ledlas"]{
+  color-scheme:dark;
+
+  /* 色彩 */
+  --c-bg:#05070c;               /* A.src --bg 頁面底色 */
+  --c-bg-deep:#0d1530;          /* scene.js bg1 影片/橫幅漸層亮端 */
+  --c-surface:#0b0f19;          /* A.src .card 漸層上端 */
+  --c-surface-2:#090c15;        /* A.src .vc/.pc 卡片底 */
+  --c-surface-raised:#0d1326;   /* A.src #chatfab/.chd 浮起面板 */
+  --c-ink:#e9edf6;              /* A.src --ink 主文字 */
+  --c-ink-2:#c9cfdd;            /* A.src .lead 導言 */
+  --c-ink-3:#bcc3d3;            /* A.src .vc p/.cmp li 卡片內文 */
+  --c-mute:#a7afc2;             /* A.src --mute 次要、標籤、註解 */
+  --c-line:rgba(170,185,220,.2);/* A.src --line 分隔線、框線 */
+  --c-accent:#6f8cff;           /* A.src --rim 主強調（品牌藍） */
+  --c-accent-line:rgba(111,140,255,.55); /* A.src .svc article.on */
+  --c-accent-wash:rgba(111,140,255,.12); /* A.src button:hover */
+  --c-action:#2a47c9;           /* A.src #cform button 實心按鈕底 */
+  --c-on-action:#ffffff;
+  --c-highlight:#ffd166;        /* scene.js accent 影片重點字 */
+  --c-ir:#c8323f;               /* A.src --ir 紅外波段（只用於大字/色塊） */
+  --c-ir-text:#e5545f;          /* --ir 調亮，小字可用（本規範調整） */
+  --c-green:#46d98a;            /* A.src --green 綠光波段 */
+  --c-uv:#9b74ff;               /* A.src --uv 紫外波段 */
+  --c-laser:#ff4d4d;            /* scene.js photon 光束、光子 */
+  --halo:111,140,255;           /* A.src --halo 背景光暈 RGB */
+
+  /* 字型 */
+  --font-display:"Unbounded","Sora","Outfit","Helvetica Neue",Arial,"Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei",sans-serif;
+  --fw-display:200;             /* A.src h1,h2 font-weight:200 */
+  --fw-body:400;
+
+  /* 字級（A.src 實際值；手機值見 DESIGN.md） */
+  --fs-hero:clamp(46px,6.6vw,100px);  /* h1 */
+  --fs-h2:clamp(36px,4.4vw,62px);     /* h2 */
+  --fs-num:clamp(64px,7.4vw,112px);   /* .nm 大數字 */
+  --fs-zh-sub:clamp(22px,2vw,30px);   /* .zh 中文副標 */
+  --fs-h3:21px;                       /* .card h3 / .vc h3 */
+  --fs-lead:clamp(18px,1.35vw,21px);  /* .lead */
+  --fs-body:18px;                     /* body */
+  --fs-small:16.5px;                  /* .vc p 卡片內文 */
+  --fs-note:15px;                     /* .note / 標籤 */
+  --fs-kick:14px;                     /* .kick 英文小標 */
+  --lh-body:1.7;
+  --lh-title:1.08;
+  --ls-title:.04em;
+  --ls-kick:.22em;
+
+  /* 間距（A.src 常用值） */
+  --sp-1:6px; --sp-2:10px; --sp-3:14px; --sp-4:22px; --sp-5:28px; --sp-6:40px; --sp-7:56px;
+  --gap-grid:22px;              /* .cards/.vgrid gap */
+  --pad-section:12vh 6vw 8vh;   /* .sec */
+  --pad-card:24px 24px 28px;    /* .card .bd */
+
+  /* 圓角 */
+  --r-xs:2px;                   /* 按鈕、輸入框、標籤 */
+  --r-sm:4px;                   /* 產品卡 .card */
+  --r-md:6px;                   /* 影像框 .still/.vc/.pgal */
+  --r-lg:12px;                  /* 浮動面板 #chat */
+
+  /* 陰影（卡片不用陰影，用框線） */
+  --shadow-float:0 10px 30px rgba(0,0,0,.5);   /* #chatfab */
+  --shadow-panel:0 24px 60px rgba(0,0,0,.6);   /* #chat */
+  --shadow-product:drop-shadow(0 18px 30px rgba(0,0,0,.7)); /* 去背產品圖 filter */
+
+  /* 動態 */
+  --dur-fast:.2s;               /* A.src #halo transition */
+  --dur-base:.3s;               /* A.src #chat transform/opacity */
+  --dur-fade:.25s;              /* scene.js 標題淡入 0.25 秒 */
+  --dur-slow:.4s;               /* scene.js 結尾品牌淡入 0.4 秒 */
+  --ease:cubic-bezier(.45,0,.55,1); /* scene.js easeInOutQuad 的 CSS 近似 */
+  --ease-linear:linear;
+}
+@media (prefers-reduced-motion: reduce){
+  :root,[data-theme]{ --dur-fast:0s; --dur-base:0s; --dur-fade:0s; --dur-slow:0s; }
+}
+
+
+/* 頁面樣式：只用 tokens 變數。畫布內的顏色一律在程式裡讀取 CSS 變數。 */
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--c-bg);color:var(--c-ink);font-family:var(--font-sans);font-size:var(--fs-body);line-height:var(--lh-body);overflow-x:hidden;
+  background-image:radial-gradient(70% 40% at 30% 0%,rgba(var(--halo),.12),transparent 70%)}
+h1,h2,h3{font-family:var(--font-display);font-weight:var(--fw-display);line-height:var(--lh-title);letter-spacing:var(--ls-title);margin:0}
+h1{font-size:clamp(34px,5vw,64px)} h2{font-size:clamp(24px,2.6vw,32px)}
+h3{font-size:var(--fs-h3);font-weight:300;margin:var(--sp-5) 0 var(--sp-2)}
+a{color:var(--c-accent);text-underline-offset:4px;overflow-wrap:anywhere}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--c-accent);outline-offset:2px}
+.kick{font-family:var(--font-mono);font-size:var(--fs-kick);letter-spacing:var(--ls-kick);text-transform:uppercase;color:var(--c-accent);margin:0 0 var(--sp-2)}
+.zh{font-size:var(--fs-zh-sub);letter-spacing:.28em;color:var(--c-ink-2);margin:var(--sp-2) 0 0;font-weight:300}
+.lead{font-size:var(--fs-lead);color:var(--c-ink-2);max-width:34em;margin:var(--sp-4) 0 0}
+header{padding:7vh 6vw 3vh}
+.wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:var(--sp-6);padding:0 6vw 8vh;align-items:start}
+.panel{border:1px solid var(--c-line);border-radius:var(--r-md);background:linear-gradient(180deg,var(--c-surface),#070910);padding:var(--sp-3);margin-bottom:var(--sp-4)}
+.panel>.cap{font-size:var(--fs-note);color:var(--c-mute);margin:0 0 var(--sp-1)}
+canvas{display:block;width:100%;border-radius:var(--r-xs)}
+#cv-cav{height:340px;border:1px solid var(--c-line)}
+#cv-g{height:260px;max-width:300px;margin:0 auto}
+.two{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:var(--sp-4);align-items:start}
+.two .panel{margin-bottom:0}
+.btns{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:var(--sp-3) 0 0}
+button.b{min-height:var(--tap-min);background:transparent;border:1px solid var(--c-accent-line);color:var(--c-ink);border-radius:var(--r-xs);padding:0 20px;font:inherit;font-size:var(--fs-small);cursor:pointer}
+button.b:hover{background:var(--c-accent-wash)}
+button.b[aria-pressed=true]{border-color:var(--c-accent);background:var(--c-accent-wash);color:var(--c-accent)}
+button.b.solid{background:var(--c-action);border-color:var(--c-action);color:var(--c-on-action)}
+button.b.solid:hover{background:var(--c-action);filter:brightness(1.15)}
+.modes{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-bottom:var(--sp-3)}
+.modes button{min-height:var(--tap-min);background:transparent;border:1px solid var(--c-line);color:var(--c-ink);border-radius:var(--pill);padding:0 18px;font:inherit;font-size:var(--fs-small);cursor:pointer}
+.modes button:hover{background:var(--c-accent-wash)}
+.modes button.on{border-color:var(--c-accent);background:var(--c-accent-wash);color:var(--c-accent)}
+.ctl{display:grid;grid-template-columns:1fr;gap:0 var(--sp-5)}
+.row{display:flex;flex-direction:column;gap:2px}
+.row label{display:flex;justify-content:space-between;gap:var(--sp-2);font-size:var(--fs-small);color:var(--c-ink-3)}
+.row output{font-family:var(--font-mono);font-variant-numeric:tabular-nums;color:var(--c-ink)}
+.row output small{color:var(--c-mute);font-size:var(--fs-note)}
+input[type=range]{width:100%;height:var(--tap-min);margin:0;background:transparent;accent-color:var(--c-accent);touch-action:pan-y}
+.chk{display:flex;align-items:center;gap:var(--sp-2);min-height:var(--tap-min);font-size:var(--fs-small);color:var(--c-ink-3)}
+.chk input{width:22px;height:22px;accent-color:var(--c-accent)}
+.sub{padding-left:var(--sp-4);border-left:1px solid var(--c-line)}
+.sub[hidden]{display:none}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--sp-3)}
+.read div{border-top:1px solid var(--c-line);padding-top:var(--sp-2);font-size:var(--fs-note);color:var(--c-mute)}
+.read b{display:block;font-family:var(--font-mono);font-weight:300;font-size:clamp(20px,2vw,26px);color:var(--c-ink);font-variant-numeric:tabular-nums}
+.read b.t{font-family:var(--font-sans);font-size:clamp(17px,1.5vw,20px);line-height:1.4}
+.read .wide{grid-column:1/-1}
+.ok{color:var(--c-green)!important}.bad{color:var(--c-ir-text)!important}.mid{color:var(--c-highlight)!important}
+.note{font-size:var(--fs-note);color:var(--c-mute)}
+aside{font-size:var(--fs-small);color:var(--c-ink-3)}
+aside p,aside li{max-width:34em}
+aside h2{margin-bottom:var(--sp-3)}
+.formula{font-family:var(--font-mono);font-size:var(--fs-note);background:var(--c-surface-2);border:1px solid var(--c-line);border-radius:var(--r-xs);padding:var(--sp-2) var(--sp-3);margin:var(--sp-2) 0;overflow-x:auto;color:var(--c-ink);white-space:pre-wrap;overflow-wrap:anywhere}
+ul.src{padding-left:1.2em}
+.side{position:sticky;top:var(--sp-3);max-height:calc(100vh - 2*var(--sp-3));overflow:auto}
+.explain{padding:0 6vw 8vh;columns:2 420px;column-gap:var(--sp-6)}
+.explain h2{column-span:all}
+footer{padding:0 6vw 6vh;font-size:var(--fs-note);color:var(--c-mute)}
+#errlog{display:none}
+@media (max-width:820px){
+  .wrap{grid-template-columns:1fr;padding:0 20px 8vh;gap:var(--sp-4)}
+  header{padding:6vh 20px 3vh} footer{padding:0 20px 6vh}
+  h1{font-size:38px} .zh{font-size:20px}
+  body{font-size:16.5px}
+  .two{grid-template-columns:1fr}
+  #cv-cav{height:250px} #cv-g{height:240px}
+  .panel>.cap{font-size:14px;line-height:1.45}
+  .explain{padding:0 20px 8vh;columns:auto}
+  .side{display:contents}
+  .ctlbox{position:sticky;bottom:0;z-index:5;max-height:40vh;overflow:auto;margin:0 -20px;border-radius:var(--r-md) var(--r-md) 0 0;background:var(--c-surface);box-shadow:0 -8px 24px rgba(0,0,0,.55);padding:var(--sp-2) 20px}
+  .ctlbox .modes{margin-bottom:var(--sp-1)} .ctlbox .modes button{padding:0 14px}
+  .ctlbox .row label{font-size:16px}
+  .ctlbox .ctl{gap:0}
+  main{order:0}
+}
+</style>
+</head>
+<body>
+<header>
+  <p class="kick"><em style="font-style:normal">LEDlas</em> · Resonator Sandbox</p>
+  <h1>光線來回追跡沙盒</h1>
+  <p class="zh">雷大光電 LEDlas</p>
+  <p class="lead">拖曳鏡子曲率和腔長，看光線被困在兩面鏡子之間，還是幾趟就跑掉。</p>
+</header>
+<div class="wrap">
+<main>
+  <div class="panel">
+    <p class="cap">共振腔示意：左鏡、右鏡與一條光線的來回軌跡（示意圖，上下與左右等比例；越早的線越淡，逃出的光線用黃色標出趟數）</p>
+    <canvas id="cv-cav" role="img" aria-label="兩面鏡子之間的光線來回追跡圖"></canvas>
+    <div class="btns" role="group" aria-label="動畫控制">
+      <button type="button" class="b solid" id="b-play" aria-pressed="false">播放</button>
+      <button type="button" class="b" id="b-restart">重來</button>
+      <button type="button" class="b" id="b-all">全部畫出</button>
+    </div>
+  </div>
+  <div class="panel"><div class="read" id="read" aria-live="polite"></div></div>
+  <div class="two">
+    <div class="panel"><p class="cap">穩定區示意圖（輔助）：橫軸 g₁、縱軸 g₂；藍色區域是穩定區，黃點是目前的操作點</p><canvas id="cv-g" role="img" aria-label="g1 與 g2 的穩定區圖"></canvas></div>
+    <div class="panel"><p class="cap">怎麼看這張圖</p>
+      <p class="note" style="margin:0">穩定區位在兩條座標軸和雙曲線 g₁g₂ = 1 之間。黃點在藍色區域裡，傍軸理論就說這個腔是穩定的；掉到區域外，光線每來回一趟就偏離更多。</p>
+      <p class="note" style="margin:var(--sp-3) 0 0">網址可帶參數，例如 ?R1=1000&amp;R2=inf&amp;L=300，或 ?preset=confocal。</p></div>
+  </div>
+</main>
+<div class="side">
+  <div class="panel ctlbox">
+    <div class="modes" id="presets" role="group" aria-label="預設組合">
+      <button type="button" data-p="planar">平面–平面</button>
+      <button type="button" data-p="confocal">共焦</button>
+      <button type="button" data-p="concentric">共心</button>
+      <button type="button" data-p="hemi">半球</button>
+      <button type="button" data-p="unstable">不穩定</button>
+    </div>
+    <div class="ctl">
+      <div class="row"><label for="s-r1"><span>左鏡曲率半徑 R₁</span><output id="o-r1"></output></label><input id="s-r1" type="range" min="0" max="1000" step="1"></div>
+      <div class="row"><label for="s-r2"><span>右鏡曲率半徑 R₂</span><output id="o-r2"></output></label><input id="s-r2" type="range" min="0" max="1000" step="1"></div>
+      <div class="row"><label for="s-l"><span>腔長 L</span><output id="o-l"></output></label><input id="s-l" type="range" min="40" max="600" step="1"></div>
+      <div class="row"><label for="s-a"><span>鏡面口徑（半徑）a</span><output id="o-a"></output></label><input id="s-a" type="range" min="5" max="120" step="1"></div>
+      <div class="row"><label for="s-y"><span>起始位置 y₀</span><output id="o-y"></output></label><input id="s-y" type="range" min="-120" max="120" step="0.5"></div>
+      <div class="row"><label for="s-t"><span>起始角度 θ₀</span><output id="o-t"></output></label><input id="s-t" type="range" min="-10" max="10" step="0.05"></div>
+      <div class="row"><label for="s-n"><span>來回趟數 N</span><output id="o-n"></output></label><input id="s-n" type="range" min="1" max="200" step="1"></div>
+      <label class="chk"><input type="checkbox" id="c-oc"> 輸出鏡部分穿透（示意）</label>
+      <div class="sub row" id="sub-oc" hidden><label for="s-roc"><span>右鏡反射率（示例值）</span><output id="o-roc"></output></label><input id="s-roc" type="range" min="50" max="99" step="1"></div>
+      <label class="chk"><input type="checkbox" id="c-q"> Q 開關（示意）</label>
+      <div class="sub" id="sub-q" hidden>
+        <button type="button" class="b" id="b-qs" aria-pressed="false">Q 開關：關</button>
+        <p class="note" style="margin:var(--sp-2) 0 0" id="q-note"></p>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<div class="explain">
+<aside>
+  <h2>為什麼雷射的共振腔要算「穩定」？</h2>
+  <h3>共振腔就是兩面面對面的鏡子</h3>
+  <p>雷射裡的光要在兩面鏡子之間來回跑很多趟，每跑一趟就被放大一次。就像在兩面鏡子之間丟球，球要能一直彈回來，才有機會越彈越多。</p>
+  <h3>穩定腔：光被鏡子「接住」，一直留在腔裡</h3>
+  <p>鏡子是凹面的，像一個小凹透鏡，每次反射都把偏掉的光拉回中間。曲率和腔長配得對，光線就在軸線附近來回擺動，不會跑出去。這樣的腔叫穩定腔。</p>
+  <h3>不穩定腔：每一趟都偏更多，幾趟就逃出去</h3>
+  <p>曲率半徑太小（鏡子彎太兇）或配置不對，光線每來回一趟就離軸線更遠，很快跑出鏡面邊緣。你可以按「不穩定」預設，數一數光線第幾趟逃出。</p>
+  <h3>為什麼官網上的雷射需要穩定腔</h3>
+  <p>穩定腔讓光長時間待在腔內，輸出才穩定、光束形狀才可預期。所以設計共振腔時，第一件事就是算 g₁g₂ 有沒有落在 0 到 1 之間。本頁只講公開的教科書原理，不代表任何產品的實際腔體設計，實際規格以業務確認為準。</p>
+  <h3>選配示意：輸出鏡與 Q 開關</h3>
+  <p>輸出鏡讓一小部分光穿出去當作雷射輸出，其餘留在腔內繼續來回；Q 開關關著時擋住光路，打開時光才來回放大。兩者都只是示意，沒有計算功率。</p>
+  <h3>公式：三行判斷穩不穩定</h3>
+  <div class="formula">g₁ = 1 − L / R₁　　g₂ = 1 − L / R₂
+穩定條件　0 ≤ g₁·g₂ ≤ 1
+平面鏡 R = ∞，所以 g = 1</div>
+  <div class="formula">傍軸矩陣（來回一趟）　M = M₁ · P(L) · M₂ · P(L)
+P(L) = [1 L; 0 1]　　鏡面 M = [1 0; −2/R 1]
+穩定　⇔　| (A + D) / 2 | ≤ 1　（等於 2g₁g₂ − 1）</div>
+  <p class="note">本頁的光線追跡不是傍軸近似：它在真實圓弧鏡面上求交點，再依法線反射。傍軸理論和追跡結果並列顯示；起始角度大、口徑有限時，兩者會有差異。畫面中的數值（R、L、口徑、反射率）都是示例值，不是產品規格；實際規格以業務確認為準。</p>
+  <h3>參考資料：想深入可以看這裡</h3>
+  <ul class="src">
+    <li>Saleh &amp; Teich，《Fundamentals of Photonics》第 10 章「Resonator Optics」（腔的穩定條件與 g 參數）</li>
+    <li>A. E. Siegman，《Lasers》第 19 章「Physical Properties of Gaussian Beams／Resonators」（穩定圖與腔矩陣）</li>
+    <li><a href="https://openstax.org/books/university-physics-volume-3/pages/2-3-spherical-mirrors" target="_blank" rel="noopener">OpenStax《University Physics Volume 3》2.3 球面鏡（R = 2f、反射定律）</a></li>
+  </ul>
+  <p class="note">以上為公開教材。本頁為科普互動示意。</p>
+</aside>
+</div>
+<footer>雷大光電 LEDlas ｜ 光學科普互動工具｜實際規格以業務確認為準</footer>
+<span id="errlog"></span>
+<script>
+/*PHYSICS-START*/
+var Phys=(function(){
+  var INF=Infinity, EPS=1e-7;
+  function isPlane(R){ return !isFinite(R); }
+  // g = 1 − L/R（平面鏡 R=∞ → g=1）
+  function gParam(L,R){ return isPlane(R)?1:1-L/R; }
+  // 傍軸穩定性：0 ≤ g1g2 ≤ 1；邊界（=0 或 =1）算穩定，另標 boundary
+  function stability(R1,R2,L){
+    var g1=gParam(L,R1), g2=gParam(L,R2), p=g1*g2, e=1e-9, cls;
+    cls=(p<-e||p>1+e)?'unstable':'stable'; // 0 ≤ g1g2 ≤ 1 算穩定（含邊界）
+    return {g1:g1,g2:g2,p:p,cls:cls,boundary:cls==='stable'&&(Math.abs(p)<=e||Math.abs(p-1)<=e)};
+  }
+  function mul(A,B){ return [[A[0][0]*B[0][0]+A[0][1]*B[1][0],A[0][0]*B[0][1]+A[0][1]*B[1][1]],
+                             [A[1][0]*B[0][0]+A[1][1]*B[1][0],A[1][0]*B[0][1]+A[1][1]*B[1][1]]]; }
+  function mirrorM(R){ return [[1,0],[isPlane(R)?0:-2/R,1]]; }
+  // 來回一趟的 ABCD 矩陣（從左鏡反射後出發：走 L → 右鏡 → 走 L → 左鏡）
+  function roundTrip(R1,R2,L){ var P=[[1,L],[0,1]]; return mul(mirrorM(R1),mul(P,mul(mirrorM(R2),P))); }
+  function abcdStable(R1,R2,L){
+    var M=roundTrip(R1,R2,L), h=(M[0][0]+M[1][1])/2, ah=Math.abs(h), e=1e-9;
+    return {half:h,cls:ah>1+e?'unstable':'stable',boundary:ah<=1+e&&ah>=1-e,M:M};
+  }
+  // 光線與鏡面（圓弧或平面）交點。鏡面頂點 xv，朝向 s（左鏡 +1、右鏡 −1），曲率 R（凹為正）。
+  function hit(x,y,dx,dy,xv,s,R){
+    if(isPlane(R)){
+      if(Math.abs(dx)<1e-12) return null;
+      var t0=(xv-x)/dx; if(t0<=EPS) return null;
+      return {x:xv,y:y+t0*dy,nx:1,ny:0,t:t0};
+    }
+    var cx=xv+s*R, ux=x-cx, b=ux*dx+y*dy, c=ux*ux+y*y-R*R, disc=b*b-c;
+    if(disc<0) return null;
+    var sq=Math.sqrt(disc), ts=[-b-sq,-b+sq], best=null, i;
+    for(i=0;i<2;i++){
+      var t=ts[i]; if(t<=EPS) continue;
+      var px=x+t*dx, py=y+t*dy;
+      if(s*R*(px-cx)<=1e-9*R*R){ var nl=Math.hypot(px-cx,py); best={x:px,y:py,nx:(px-cx)/nl,ny:py/nl,t:t}; break; }
+    }
+    return best;
+  }
+  function reflect(dx,dy,nx,ny){ var k=2*(dx*nx+dy*ny), rx=dx-k*nx, ry=dy-k*ny, l=Math.hypot(rx,ry); return [rx/l,ry/l]; }
+  // 鏡面上 y 處的 x（弧垂）
+  function sagX(xv,s,R,y){
+    if(isPlane(R)) return xv;
+    var cx=xv+s*R, q=Math.sqrt(Math.max(0,R*R-y*y)), sg=(s*R>0)?-1:1;
+    return cx+sg*q;
+  }
+  // 追跡：光線從左鏡面 y0 出發，角度 th（弧度，向右為 0）。每「趟」= 右鏡一次＋左鏡一次。
+  // p: {R1,R2,L,a,y0,th,N,qClosed}。回傳 pts（折線點）、escaped、escLeg（第幾次反射時逃出，1 起算）、escTrip。
+  function trace(p){
+    var L=p.L, N=Math.max(1,Math.round(p.N)), a1=Math.min(p.a,Math.abs(p.R1)), a2=Math.min(p.a,Math.abs(p.R2));
+    var res={pts:[],escaped:false,escLeg:0,escTrip:0,escSide:'',blocked:false,escSeg:-1,legs:0,N:N,a1:a1,a2:a2};
+    var y=p.y0, x=sagX(0,1,p.R1,Math.min(Math.abs(y),Math.abs(p.R1))*(y<0?-1:1));
+    res.pts.push({x:x,y:y});
+    if(Math.abs(p.y0)>a1){ res.escaped=true; res.escLeg=0; res.escTrip=1; res.escSide='左'; return res; }
+    var dx=Math.cos(p.th), dy=Math.sin(p.th), k, ext=0.35*L;
+    for(k=0;k<2*N;k++){
+      var right=(k%2===0), xv=right?L:0, s=right?-1:1, R=right?p.R2:p.R1, ap=right?a2:a1;
+      if(p.qClosed&&k===0){ // Q 開關關上：光走到腔中央就被擋住
+        var tq=(L/2-x)/dx; res.pts.push({x:L/2,y:y+tq*dy}); res.blocked=true; res.legs=1; return res;
+      }
+      var h=hit(x,y,dx,dy,xv,s,R);
+      if(!h){ res.pts.push({x:x+dx*ext,y:y+dy*ext}); res.escaped=true; res.escLeg=k+1; res.escTrip=Math.floor(k/2)+1; res.escSide=right?'右':'左'; res.escSeg=res.pts.length-2; res.legs=k+1; return res; }
+      res.pts.push({x:h.x,y:h.y});
+      if(Math.abs(h.y)>ap){
+        res.pts.push({x:h.x+dx*ext*0.6,y:h.y+dy*ext*0.6});
+        res.escaped=true; res.escLeg=k+1; res.escTrip=Math.floor(k/2)+1; res.escSide=right?'右':'左'; res.escSeg=res.pts.length-3; res.legs=k+1; return res;
+      }
+      var r=reflect(dx,dy,h.nx,h.ny); dx=r[0]; dy=r[1]; x=h.x; y=h.y;
+    }
+    res.legs=2*N; return res;
+  }
+  // 預設組合（R 單位與 L 相同；平面鏡 = Infinity）
+  function preset(name,L){
+    if(name==='planar') return {R1:INF,R2:INF};
+    if(name==='confocal') return {R1:L,R2:L};
+    if(name==='concentric') return {R1:L/2,R2:L/2};
+    if(name==='hemi') return {R1:INF,R2:L};
+    if(name==='unstable') return {R1:0.3*L,R2:0.3*L};
+    return null;
+  }
+  return {gParam:gParam,stability:stability,roundTrip:roundTrip,abcdStable:abcdStable,hit:hit,trace:trace,preset:preset,sagX:sagX,isPlane:isPlane};
+})();
+/*PHYSICS-END*/
+if(typeof document!=='undefined'){(function(){
+window.addEventListener('error',function(e){document.documentElement.setAttribute('data-err',String(e.message));});
+var $=function(i){return document.getElementById(i)};
+var INF=Infinity, RMIN=10, RMAX=2000;
+var st={R1:300,R2:300,L:300,a:40,y0:12,th:1,N:20,oc:false,roc:90,qs:false,qopen:false,preset:'confocal'};
+var q=new URLSearchParams(location.search);
+function num(k){var v=q.get(k); if(v===null) return null; if(/^(inf|infinity|plane|flat|∞)$/i.test(v)) return INF; var f=parseFloat(v); return isFinite(f)?f:null;}
+(function(){
+  var v=num('L'); if(v!==null&&isFinite(v)) st.L=v;
+  var pn=q.get('preset'), pp=pn?Phys.preset(pn,st.L):null;
+  if(pp){st.R1=pp.R1;st.R2=pp.R2;st.preset=pn;} else st.preset='';
+  var r1=num('R1'),r2=num('R2'); if(r1!==null){st.R1=r1;st.preset='';} if(r2!==null){st.R2=r2;st.preset='';}
+  var m={a:'a',y0:'y0',th:'th',N:'N',roc:'roc'};
+  for(var k in m){var x=num(k); if(x!==null&&isFinite(x)) st[m[k]]=x;}
+  if(q.get('oc')==='1') st.oc=true; if(q.get('qs')==='1') st.qs=true; if(q.get('qopen')==='1') st.qopen=true;
+})();
+var S={r1:$('s-r1'),r2:$('s-r2'),L:$('s-l'),a:$('s-a'),y:$('s-y'),t:$('s-t'),n:$('s-n'),roc:$('s-roc')};
+function clampv(x,lo,hi){return Math.min(hi,Math.max(lo,x));}
+function clampAll(){
+  st.L=clampv(st.L,+S.L.min,+S.L.max); st.a=clampv(st.a,+S.a.min,+S.a.max);
+  st.N=Math.round(clampv(st.N,1,200)); st.th=clampv(st.th,-10,10); st.roc=clampv(st.roc,50,99);
+  ['R1','R2'].forEach(function(k){ if(!isFinite(st[k])||st[k]>RMAX) st[k]=INF; else st[k]=Math.max(RMIN,st[k]); });
+  st.y0=clampv(st.y0,-st.a,st.a);
+}
+// R 滑桿用對數刻度：0–980 對應 RMIN–RMAX，大於 980 為平面
+function rToPos(R){ return !isFinite(R)?1000:Math.round(980*Math.log(R/RMIN)/Math.log(RMAX/RMIN)); }
+function posToR(t){ return t>980?INF:RMIN*Math.pow(RMAX/RMIN,t/980); }
+function fmtR(R){ return isFinite(R)?Math.round(R)+' <small>mm</small>':'平面 <small>（∞）</small>'; }
+function syncUI(){
+  S.r1.value=rToPos(st.R1); S.r2.value=rToPos(st.R2); S.L.value=st.L; S.a.value=st.a;
+  S.y.min=-st.a; S.y.max=st.a; S.y.value=st.y0; S.t.value=st.th; S.n.value=st.N; S.roc.value=st.roc;
+  $('o-r1').innerHTML=fmtR(st.R1); $('o-r2').innerHTML=fmtR(st.R2);
+  $('o-l').innerHTML=Math.round(st.L)+' <small>mm</small>'; $('o-a').innerHTML=(+st.a).toFixed(0)+' <small>mm</small>';
+  $('o-y').innerHTML=(+st.y0).toFixed(1)+' <small>mm</small>'; $('o-t').innerHTML=(+st.th).toFixed(2)+' <small>度</small>';
+  $('o-n').innerHTML=st.N+' <small>趟</small>'; $('o-roc').innerHTML=Math.round(st.roc)+' <small>%</small>';
+  $('c-oc').checked=st.oc; $('sub-oc').hidden=!st.oc; $('c-q').checked=st.qs; $('sub-q').hidden=!st.qs;
+  $('b-qs').textContent='Q 開關：'+(st.qopen?'開':'關'); $('b-qs').setAttribute('aria-pressed',st.qopen);
+  $('q-note').textContent=st.qopen?'開：光路通暢，光線在兩鏡之間來回，每趟被放大一次。':'關：光路被擋住，光走到一半就停，來回放大還沒開始；打開的瞬間，光才一口氣來回放大。';
+  document.querySelectorAll('#presets button').forEach(function(b){b.classList.toggle('on',b.dataset.p===st.preset);});
+}
+// ---------- 畫布 ----------
+var cs=getComputedStyle(document.documentElement);
+function V(n){return cs.getPropertyValue(n).trim();}
+var COL={};
+function loadCols(){['--c-ink','--c-ink-2','--c-mute','--c-line','--c-accent','--c-accent-wash','--c-accent-line','--c-highlight','--c-laser','--c-ir-text','--c-green','--c-surface-raised','--c-surface-2','--c-bg'].forEach(function(n){COL[n]=V(n);});}
+loadCols();
+function setupCanvas(cv){
+  var dpr=Math.min(2,window.devicePixelRatio||1), w=cv.clientWidth, h=cv.clientHeight;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
+  var c=cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,w,h); return {c:c,w:w,h:h};
+}
+var anim={playing:false,prog:Infinity,last:0};
+var cur=null; // 目前追跡結果
+function compute(){
+  var p={R1:st.R1,R2:st.R2,L:st.L,a:st.a,y0:st.y0,th:st.th*Math.PI/180,N:st.N,qClosed:st.qs&&!st.qopen};
+  cur=Phys.trace(p);
+  cur.stab=Phys.stability(st.R1,st.R2,st.L);
+  cur.abcd=Phys.abcdStable(st.R1,st.R2,st.L);
+}
+function rgba(hex,a){ // '#rrggbb' → rgba
+  var m=/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex); if(!m) return hex;
+  return 'rgba('+parseInt(m[1],16)+','+parseInt(m[2],16)+','+parseInt(m[3],16)+','+a+')';
+}
+function drawCavity(){
+  var o=setupCanvas($('cv-cav')), c=o.c, W=o.w, H=o.h, L=st.L;
+  var aMax=Math.max(cur.a1,cur.a2,st.a), Ym=Math.max(aMax*1.3,10);
+  var sc=Math.min(W*0.9/L, H*0.84/(2*Ym)); // 等比例
+  var ox=(W-L*sc)/2, oy=H/2-6;
+  function X(x){return ox+x*sc;} function Y(y){return oy-y*sc;}
+  c.font='14px '+V('--font-sans'); c.textBaseline='alphabetic';
+  // 光軸
+  c.strokeStyle=COL['--c-line']; c.lineWidth=1; c.setLineDash([6,5]); c.beginPath(); c.moveTo(X(-L*0.06),Y(0)); c.lineTo(X(L*1.06),Y(0)); c.stroke(); c.setLineDash([]);
+  // 鏡面
+  function mirror(xv,s,R,ap,label,lx,al){
+    c.strokeStyle=COL['--c-accent']; c.lineWidth=4; c.lineCap='round'; c.beginPath();
+    for(var i=0;i<=40;i++){var yy=-ap+2*ap*i/40, xx=Phys.sagX(xv,s,R,yy); if(i===0)c.moveTo(X(xx),Y(yy)); else c.lineTo(X(xx),Y(yy));}
+    c.stroke(); c.lineCap='butt';
+    // 鏡背斜線
+    c.strokeStyle=COL['--c-accent-line']; c.lineWidth=1; c.beginPath();
+    for(var j=0;j<=10;j++){var y2=-ap+2*ap*j/10, x2=Phys.sagX(xv,s,R,y2); c.moveTo(X(x2),Y(y2)); c.lineTo(X(x2)-s*7,Y(y2)+7);}
+    c.stroke();
+    c.fillStyle=COL['--c-ink-2']; c.textAlign=al; c.fillText(label,lx,Y(-ap)+22);
+  }
+  mirror(0,1,st.R1,cur.a1,'左鏡 R₁ '+(isFinite(st.R1)?Math.round(st.R1):'平面'),X(0)-6,'left');
+  mirror(L,-1,st.R2,cur.a2,'右鏡 R₂ '+(isFinite(st.R2)?Math.round(st.R2):'平面'),X(L)+6,'right');
+  // Q 開關
+  if(st.qs){
+    var qx=X(L/2), qh=Math.max(cur.a1,cur.a2)*0.7*sc;
+    c.fillStyle=COL['--c-surface-raised']; c.strokeStyle=COL['--c-mute']; c.lineWidth=1.5;
+    c.fillRect(qx-9,oy-qh,18,2*qh); c.strokeRect(qx-9,oy-qh,18,2*qh);
+    if(!st.qopen){ c.fillStyle=COL['--c-ir-text']; c.fillRect(qx-3,oy-qh,6,2*qh); }
+    else { c.strokeStyle=COL['--c-green']; c.beginPath(); c.moveTo(qx,oy-qh+4); c.lineTo(qx,oy-6); c.moveTo(qx,oy+6); c.lineTo(qx,oy+qh-4); c.stroke(); }
+    c.fillStyle=COL['--c-ink-2']; c.textAlign='center'; c.fillText('Q 開關（'+(st.qopen?'開':'關')+'）',qx,oy-qh-8);
+  }
+  // 光線（裁切在畫布內）
+  c.save(); c.beginPath(); c.rect(0,0,W,H); c.clip();
+  var pts=cur.pts, nSeg=pts.length-1, prog=Math.min(anim.prog,nSeg), i;
+  var a0=nSeg<=30?0.3:0.1;
+  c.lineWidth=1.3;
+  for(i=0;i<nSeg&&i<prog;i++){
+    var f=nSeg>1?i/(nSeg-1):1, esc=cur.escaped&&(i===cur.escSeg||i===cur.escSeg+1);
+    var p0=pts[i], p1=pts[i+1], fr=Math.min(1,prog-i);
+    var ex=p0.x+(p1.x-p0.x)*fr, ey=p0.y+(p1.y-p0.y)*fr;
+    c.strokeStyle=esc?rgba(COL['--c-highlight'],1):rgba(COL['--c-laser'],a0+(1-a0)*0.8*f);
+    c.lineWidth=esc?2.4:1.3;
+    c.beginPath(); c.moveTo(X(p0.x),Y(p0.y)); c.lineTo(X(ex),Y(ey)); c.stroke();
+  }
+  // 輸出鏡穿出的光（示意）：每次打到右鏡，畫一小段穿出
+  if(st.oc){
+    var Roc=st.roc/100, n=0;
+    for(i=0;i<nSeg&&i<prog;i+=2){
+      if(cur.escaped&&i>=cur.escSeg) break;
+      if(i+1>prog-1&&prog<nSeg&&prog-i<1) break;
+      var h=pts[i+1], d0=pts[i], dxx=h.x-d0.x, dyy=h.y-d0.y, len=Math.hypot(dxx,dyy)||1;
+      var al=0.95*Math.pow(Roc,n); n++;
+      if(al<0.03) continue;
+      c.strokeStyle=rgba(COL['--c-laser'],al); c.lineWidth=2.6;
+      var tl=0.16*L;
+      c.beginPath(); c.moveTo(X(h.x),Y(h.y)); c.lineTo(X(h.x+dxx/len*tl),Y(h.y+dyy/len*tl)); c.stroke();
+    }
+  }
+  // 起點
+  c.fillStyle=COL['--c-ink']; c.beginPath(); c.arc(X(pts[0].x),Y(pts[0].y),3.5,0,6.2832); c.fill();
+  c.restore();
+  // 逃出標示
+  if(cur.escaped&&anim.prog>=cur.escSeg+1){
+    var ep=pts[cur.escSeg+1], tx=clampv(X(ep.x),8,W-8), ty=clampv(Y(ep.y)+(ep.y>=0?-10:22),18,H-8);
+    c.fillStyle=COL['--c-highlight']; c.textAlign=tx>W-110?'right':(tx<110?'left':'center');
+    c.fillText(cur.escLeg===0?'起點在口徑外':'第 '+cur.escTrip+' 趟逃出',tx,ty);
+  }
+  if(cur.blocked&&anim.prog>=1){
+    c.fillStyle=COL['--c-ir-text']; c.textAlign='center'; c.fillText('光被擋住',X(L/2),oy+Ym*sc*0.9);
+  }
+  // 比例尺
+  c.fillStyle=COL['--c-mute']; c.textAlign='left'; c.fillText('腔長 L = '+Math.round(L)+' mm',10,20);
+}
+function drawG(){
+  var o=setupCanvas($('cv-g')), c=o.c, W=o.w, H=o.h, G=2.5, pad=34;
+  var sz=Math.min(W,H)-pad*2, x0=(W-sz)/2, y0=(H-sz)/2+2;
+  function X(g){return x0+(g+G)/(2*G)*sz;} function Y(g){return y0+(G-g)/(2*G)*sz;}
+  c.font='14px '+V('--font-sans');
+  c.fillStyle=COL['--c-accent-wash']; c.strokeStyle=COL['--c-accent']; c.lineWidth=1.5;
+  [1,-1].forEach(function(sg){
+    c.beginPath(); c.moveTo(X(0),Y(0)); c.lineTo(X(0),Y(sg*G)); c.lineTo(X(sg/G),Y(sg*G));
+    for(var i=0;i<=40;i++){var gx=sg*(1/G+(G-1/G)*i/40); c.lineTo(X(gx),Y(sg/gx));}
+    c.lineTo(X(sg*G),Y(0)); c.closePath(); c.fill(); c.fill(); c.stroke();
+  });
+  c.strokeStyle=COL['--c-mute']; c.lineWidth=1; c.beginPath(); c.moveTo(x0,Y(0)); c.lineTo(x0+sz,Y(0)); c.moveTo(X(0),y0); c.lineTo(X(0),y0+sz); c.stroke();
+  c.strokeStyle=COL['--c-line']; c.strokeRect(x0,y0,sz,sz);
+  c.fillStyle=COL['--c-mute']; c.textAlign='center'; c.fillText('g₁',x0+sz-6,Y(0)-6); c.textAlign='left'; c.fillText('g₂',X(0)+5,y0+14);
+  // 標準位置
+  var refs=[[1,1,'平–平','right'],[0,0,'共焦','left'],[-1,-1,'共心','right'],[1,0,'半球','right']];
+  c.fillStyle=COL['--c-ink-2'];
+  refs.forEach(function(r){c.strokeStyle=COL['--c-ink-2'];c.lineWidth=1;c.beginPath();c.arc(X(r[0]),Y(r[1]),3.5,0,6.2832);c.stroke();
+    c.textAlign=r[3]==='left'?'left':'right'; c.fillText(r[2],X(r[0])+(r[3]==='left'?8:-8),Y(r[1])+(r[1]>=1?16:(r[0]===0?16:-8)));});
+  var s=cur.stab, gx=clampv(s.g1,-G,G), gy=clampv(s.g2,-G,G), out=(gx!==s.g1||gy!==s.g2);
+  c.fillStyle=COL['--c-highlight']; c.strokeStyle=COL['--c-highlight']; c.lineWidth=2;
+  c.beginPath(); c.arc(X(gx),Y(gy),6,0,6.2832); if(out){c.stroke();} else c.fill();
+  if(out){c.fillStyle=COL['--c-highlight'];c.textAlign='center';c.fillText('（超出圖外）',W/2,H-6);}
+}
+function drawAll(){drawCavity();drawG();}
+function fmtG(v){return (Math.abs(v)>=100?v.toFixed(0):v.toFixed(3));}
+function cls2(c,bd){return c==='stable'?(bd?'穩定（在邊界上）':'穩定'):'不穩定';}
+function updateRead(){
+  var s=cur.stab, ab=cur.abcd, cl=s.cls==='stable'?(s.boundary?'mid':'ok'):'bad';
+  var tr, tcl;
+  if(cur.blocked){tr='被 Q 開關擋住，光無法來回';tcl='mid';}
+  else if(cur.escaped){tr=cur.escLeg===0?'起始位置就在口徑外':'第 '+cur.escTrip+' 趟逃出（第 '+cur.escLeg+' 次反射，'+cur.escSide+'鏡口徑外）';tcl='bad';}
+  else {tr='困住：'+cur.N+' 趟都沒逃出';tcl='ok';}
+  var agree='';
+  if(!cur.blocked){
+    var trapped=!cur.escaped;
+    if(s.boundary) agree='位在穩定邊界（g₁g₂ = 0 或 1）：傍軸理論剛好臨界，實際光線依起始位置、角度與口徑，可能困住也可能逃出。';
+    else if(s.cls==='stable'&&trapped) agree='追跡與傍軸理論一致。';
+    else if(s.cls==='unstable'&&!trapped) agree='追跡與傍軸理論一致。';
+    else if(s.cls==='stable') agree='傍軸理論說穩定，但這條光線起始位置或角度太大、口徑太小，跑出了鏡面。';
+    else agree='傍軸理論說不穩定，但 '+cur.N+' 趟內還沒逃出：偏離增長較慢，把 N 拉大或把口徑縮小就會看到逃出。';
+  } else agree='把 Q 開關打開，光才會在兩鏡之間來回。';
+  $('read').innerHTML=
+   '<div>g₁ = 1 − L/R₁<b>'+fmtG(s.g1)+'</b></div><div>g₂ = 1 − L/R₂<b>'+fmtG(s.g2)+'</b></div>'+
+   '<div>g₁·g₂（穩定：0～1）<b class="'+cl+'">'+fmtG(s.p)+'</b></div>'+
+   '<div>傍軸判定（g 參數）<b class="t '+cl+'">'+cls2(s.cls,s.boundary)+'</b></div>'+
+   '<div>傍軸判定（ABCD 矩陣）<b class="t '+(ab.cls==='stable'?(ab.boundary?'mid':'ok'):'bad')+'">'+cls2(ab.cls,ab.boundary)+'<br><small>(A+D)/2 = '+ab.half.toFixed(3)+'</small></b></div>'+
+   '<div class="wide">實際追跡結果（真實圓弧鏡面）<b class="t '+tcl+'">'+tr+'</b><span>'+agree+'</span></div>';
+}
+function refresh(full){
+  clampAll(); syncUI(); compute();
+  if(full){anim.playing=false;anim.prog=Infinity;$('b-play').textContent='播放';$('b-play').setAttribute('aria-pressed','false');}
+  updateRead(); drawAll();
+}
+// ---------- 動畫 ----------
+var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function tick(ts){
+  if(!anim.playing) return;
+  var nSeg=cur.pts.length-1, rate=Math.max(8,nSeg/10);
+  if(anim.last) anim.prog+=(ts-anim.last)/1000*rate; anim.last=ts;
+  if(anim.prog>=nSeg+0.001){anim.prog=Infinity;anim.playing=false;$('b-play').textContent='播放';$('b-play').setAttribute('aria-pressed','false');}
+  drawCavity(); if(anim.playing) requestAnimationFrame(tick);
+}
+function startPlay(fromStart){
+  if(reduce){anim.prog=Infinity;drawCavity();return;}
+  if(fromStart||!isFinite(anim.prog)) anim.prog=0;
+  anim.playing=true; anim.last=0; $('b-play').textContent='暫停'; $('b-play').setAttribute('aria-pressed','true'); requestAnimationFrame(tick);
+}
+$('b-play').addEventListener('click',function(){
+  if(anim.playing){anim.playing=false;this.textContent='播放';this.setAttribute('aria-pressed','false');}
+  else startPlay(false);
+});
+$('b-restart').addEventListener('click',function(){startPlay(true);});
+$('b-all').addEventListener('click',function(){anim.playing=false;anim.prog=Infinity;$('b-play').textContent='播放';$('b-play').setAttribute('aria-pressed','false');drawCavity();});
+// ---------- 控制 ----------
+function bind(el,fn){el.addEventListener('input',function(){fn();st.preset='';refresh(true);});}
+bind(S.r1,function(){st.R1=posToR(+S.r1.value);}); bind(S.r2,function(){st.R2=posToR(+S.r2.value);});
+bind(S.L,function(){st.L=+S.L.value;}); bind(S.a,function(){st.a=+S.a.value;});
+bind(S.y,function(){st.y0=+S.y.value;}); bind(S.t,function(){st.th=+S.t.value;});
+bind(S.n,function(){st.N=+S.n.value;}); bind(S.roc,function(){st.roc=+S.roc.value;});
+$('c-oc').addEventListener('change',function(){st.oc=this.checked;refresh(false);});
+$('c-q').addEventListener('change',function(){st.qs=this.checked;refresh(true);});
+$('b-qs').addEventListener('click',function(){st.qopen=!st.qopen;refresh(true);});
+document.querySelectorAll('#presets button').forEach(function(b){b.addEventListener('click',function(){
+  var p=Phys.preset(b.dataset.p,st.L); st.R1=p.R1; st.R2=p.R2; st.preset=b.dataset.p; refresh(true);});});
+var rt; window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(drawAll,60);});
+refresh(true);
+if(q.get('play')==='1') startPlay(true);
+})();}
+</script>
+</body>
+</html>

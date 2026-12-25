@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW" data-theme="ledlas">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05070c">
+<title>2027 新年快樂｜雷大光電 LEDlas</title>
+<style>
+/* 內嵌自設計規範 tokens.css（ledlas 主題），只取本頁用到的 token */
+:root{--font-sans:"Noto Sans TC","Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;--font-mono:"IBM Plex Mono","SFMono-Regular",Menlo,Consolas,"Noto Sans Mono CJK TC",monospace;--tap-min:44px}
+[data-theme="ledlas"]{color-scheme:dark;
+  --c-bg:#05070c;--c-bg-deep:#0d1530;--c-ink:#e9edf6;--c-ink-2:#c9cfdd;--c-mute:#a7afc2;--c-line:rgba(170,185,220,.2);
+  --c-accent:#6f8cff;--c-highlight:#ffd166;--c-ir-text:#e5545f;--c-green:#46d98a;--c-uv:#9b74ff;--c-laser:#ff4d4d;--halo:111,140,255;
+  --dur-slow:.4s;--ease:cubic-bezier(.45,0,.55,1)}
+@media (prefers-reduced-motion:reduce){:root,[data-theme]{--dur-slow:0s}}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--c-bg)}
+body{color:var(--c-ink);font-family:var(--font-sans);cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation;
+  background:radial-gradient(90% 55% at 50% 44%,var(--c-bg-deep) 0%,var(--c-bg) 72%)}
+canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#to{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 4.5vh);text-align:center;font-size:clamp(20px,5.6vw,28px);font-weight:300;letter-spacing:.14em;padding:0 20px;overflow-wrap:anywhere;line-height:1.4}
+#msg{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);text-align:center;padding:0 18px;pointer-events:none}
+#msg p{font-size:clamp(16px,4.3vw,20px);line-height:1.85;letter-spacing:.06em;color:var(--c-ink);font-weight:300}
+#msg p span{display:inline-block}
+#msg .sig{margin-top:8px;font-size:15px;color:var(--c-highlight);letter-spacing:.22em;font-weight:400}
+#msg .sig::before,#msg .sig::after{content:"";display:inline-block;width:26px;height:1px;background:currentColor;opacity:.5;vertical-align:middle;margin:0 10px}
+#msg .again{margin-top:8px;font-size:14px;color:var(--c-mute);letter-spacing:.2em}
+#msg,#to{opacity:0;transform:translateY(10px);transition:opacity 1s var(--ease),transform 1s var(--ease)}
+body.said #msg,body.said #to,body.idle #to{opacity:1;transform:none}
+#start{position:fixed;left:50%;top:77%;transform:translateX(-50%);background:transparent;border:0;color:var(--c-ink-2);font:300 19px/1 var(--font-sans);letter-spacing:.42em;padding:18px 20px 18px 28px;min-height:var(--tap-min);cursor:pointer;white-space:nowrap;animation:breathe 2.6s ease-in-out infinite}
+#start:focus-visible{outline:3px solid var(--c-accent);outline-offset:2px}
+#brand{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);text-align:center;font:400 14px/1 var(--font-mono);letter-spacing:.3em;color:var(--c-mute)}
+body:not(.idle) #start,body:not(.idle) #brand{display:none}
+body.static #msg,body.static #to{transition:none}
+@keyframes breathe{0%,100%{opacity:.62}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){#start{animation:none}#msg,#to{transition:none}}
+@media (max-height:520px){#msg p{font-size:15px;line-height:1.6}#msg .sig{margin-top:2px;font-size:14px}#msg .again{display:none}#to{top:8px;font-size:18px}#start{top:74%}}
+</style>
+</head>
+<body class="idle">
+<canvas id="fx" aria-hidden="true"></canvas>
+<canvas id="main" aria-hidden="true"></canvas>
+<h1 class="sr">2027 新年快樂　雷大光電 LEDlas</h1>
+<div id="to"></div>
+<button id="start" type="button">輕觸點亮</button>
+<div id="brand">LEDlas · 2027</div>
+<div id="msg" aria-live="polite">
+  <p><span>感謝 2026 的支持，</span><span>祝新的一年順利、光彩滿滿。</span></p>
+  <p class="sig">雷大光電 LEDlas 敬賀</p>
+  <p class="again">再點一下，重播</p>
+</div>
+<script>
+/*LOGIC-START*/
+const Card=(function(){
+  /* 自繪單線字形：每個字在 100 高的格子裡，一筆是一串 [x,y] 折點 */
+  const P=s=>s.split('|').map(t=>t.trim().split(/\s+/).map(q=>q.split(',').map(Number)));
+  function arc(cx,cy,rx,ry,a0,a1){const n=18,o=[];for(let i=0;i<=n;i++){const a=(a0+(a1-a0)*i/n)*Math.PI/180;o.push([cx+rx*Math.cos(a),cy+ry*Math.sin(a)]);}return o;}
+  const two={w:62,s:[arc(31,30,24,24,190,395).concat([[36,62],[7,95],[57,95]])]};
+  const G={
+    '2':two,
+    '0':{w:62,s:[arc(31,50,25,46,-90,270)]},
+    '7':{w:60,s:P('6,7 56,7 37,40 26,68 22,95')},
+    '新':{w:100,s:P('27,3 29,12|9,15 46,15|17,21 21,31|38,21 33,31|5,36 49,36|8,53 46,53|27,39 27,97|26,54 18,68 6,80|29,58 38,65 46,74|93,4 80,11 62,15|62,15 62,48 59,74 50,95|62,43 98,43|81,43 81,98')},
+    '年':{w:100,s:P('33,3 27,17 13,33|28,19 86,19|29,44 29,70|29,44 83,44|4,70 97,70|56,19 56,99')},
+    '快':{w:100,s:P('12,25 10,37 5,48|26,26 33,39|19,3 19,98|44,23 85,23 85,51|37,51 98,51|64,4 64,34 61,57 52,77 36,96|65,53 72,70 83,85 98,95')},
+    '樂':{w:100,s:P('54,0 48,9|40,10 40,41|40,10 61,10 61,41|40,25 61,25|40,41 61,41|26,4 13,19 27,17|31,15 10,38 32,34|26,27 34,43|87,4 74,19 88,17|92,15 71,38 93,34|87,27 95,43|5,61 95,61|50,47 50,100|47,63 33,79 7,93|53,63 70,80 94,93')},
+    'L':{w:54,s:P('8,5 8,95 50,95')},
+    'E':{w:56,s:P('52,5 8,5 8,95 52,95|8,49 45,49')},
+    'D':{w:66,s:[[[8,5],[8,95]],[[8,5],[24,5]].concat(arc(24,50,36,45,-90,90),[[8,95]])]},
+    'l':{w:20,s:P('10,3 10,95')},
+    'a':{w:56,s:[arc(27,68,21,27,0,-360),[[48,42],[48,95]]]},
+    's':{w:50,s:[arc(25,54.5,19,13.5,-25,-270).concat(arc(25,81.5,20,13.5,-90,155))]}
+  };
+
+  /* 時間軸（秒）：依序寫字，最後放煙火 */
+  const TIMELINE=[
+    {name:'aim',   start:0,   end:0.45},
+    {name:'year',  start:0.45,end:1.95},
+    {name:'greet', start:1.95,end:6.25},
+    {name:'brand', start:6.25,end:7.45},
+    {name:'bloom', start:7.45,end:10.5}
+  ];
+  const WRITE_END=TIMELINE[3].end;
+  function phaseAt(t){if(t<0)return 'idle';for(const p of TIMELINE)if(t<p.end)return p.name;return 'rest';}
+
+  /* 排版：直式「新年／快樂」兩行，橫式一行 */
+  function layout(W,H,hasTo){
+    const tall=W/H<0.9, short=H<520;
+    const top=short?(hasTo?40:10):H*(hasTo?0.125:0.08);
+    const bottom=short?92:Math.max(190,H*0.23);
+    const rows=[{phase:'year',text:'2027',h:tall?66:64,gap:8,after:tall?24:28}];
+    if(tall)rows.push({phase:'greet',text:'新年',h:100,gap:18,after:18},{phase:'greet',text:'快樂',h:100,gap:18,after:34});
+    else rows.push({phase:'greet',text:'新年快樂',h:100,gap:18,after:34});
+    rows.push({phase:'brand',text:'LEDlas',h:tall?40:38,gap:15,after:0});
+    for(const r of rows){const k=r.h/100;r.w=[...r.text].reduce((a,c)=>a+G[c].w*k,0)+r.gap*(r.text.length-1);}
+    const bw=Math.max(...rows.map(r=>r.w)), bh=rows.reduce((a,r)=>a+r.h+r.after,0);
+    const availH=H-top-bottom;
+    const scale=Math.min(W*(tall?0.84:0.8)/bw, availH/bh, 5.2);
+    let y=top+(availH-bh*scale)/2;
+    const glyphs=[];
+    for(const r of rows){
+      let x=(W-r.w*scale)/2;const k=r.h/100*scale;
+      for(const c of r.text){glyphs.push({ch:c,phase:r.phase,x,y,k});x+=G[c].w*k+r.gap*scale;}
+      y+=(r.h+r.after)*scale;
+    }
+    return {W,H,tall,scale,glyphs,emitter:{x:W/2,y:H-bottom+Math.min(26,bottom*0.12)}};
+  }
+
+  /* 把筆畫取樣成光點，每點帶「被寫出的時間」 */
+  function buildPoints(L){
+    const strokes=[];
+    for(const g of L.glyphs){
+      const size=100*g.k, sp=Math.max(2.4,size*0.038);
+      for(const s of G[g.ch].s){
+        const pts=s.map(p=>[g.x+p[0]*g.k,g.y+p[1]*g.k]);
+        const seg=[];let len=0;
+        for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(d);len+=d;}
+        const n=Math.max(1,Math.round(len/sp)),out=[];
+        let j=0,acc=0;
+        for(let i=0;i<=n;i++){
+          const at=len*i/n;
+          while(j<seg.length-1&&at>acc+seg[j]){acc+=seg[j];j++;}
+          const f=seg[j]?Math.min(1,(at-acc)/seg[j]):0;
+          out.push({x:pts[j][0]+(pts[j+1][0]-pts[j][0])*f,y:pts[j][1]+(pts[j+1][1]-pts[j][1])*f,u:at});
+        }
+        strokes.push({phase:g.phase,len,size,pts:out});
+      }
+    }
+    const points=[];
+    for(const ph of TIMELINE){
+      const list=strokes.filter(s=>s.phase===ph.name);if(!list.length)continue;
+      const extra=list.reduce((a,s)=>a+s.size*0.18,0), total=list.reduce((a,s)=>a+s.len,0)+extra;
+      let before=0;
+      for(const s of list){
+        s.pts.forEach((p,i)=>points.push({x:p.x,y:p.y,t:ph.start+(ph.end-ph.start)*(before+p.u)/total,size:s.size,phase:ph.name,first:i===0}));
+        before+=s.len+s.size*0.18;
+      }
+    }
+    return points;
+  }
+
+  function cleanName(search){
+    const v=new URLSearchParams(search).get('to')||'';
+    return [...v.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,'').trim()].slice(0,20).join('');
+  }
+  function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  function greetingHTML(name){return name?'致 '+escapeHTML(name)+'：':'';}
+  function rng(seed){let a=seed>>>0;return function(){a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+  return {G,TIMELINE,WRITE_END,phaseAt,layout,buildPoints,cleanName,escapeHTML,greetingHTML,rng};
+})();
+/*LOGIC-END*/
+
+(function(){
+  const q=new URLSearchParams(location.search), STATIC=q.get('static')==='1';
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const name=Card.cleanName(location.search);
+  document.getElementById('to').innerHTML=Card.greetingHTML(name);
+  const fx=document.getElementById('fx'),main=document.getElementById('main');
+  const F=fx.getContext('2d'),M=main.getContext('2d');
+  const ink=document.createElement('canvas'),I=ink.getContext('2d');
+  const css=getComputedStyle(document.documentElement),V=n=>css.getPropertyValue(n).trim();
+  const col={ink:V('--c-ink'),blue:V('--c-accent'),gold:V('--c-highlight'),red:V('--c-laser'),green:V('--c-green'),uv:V('--c-uv'),rose:V('--c-ir-text')};
+  const sprites={};
+  /* 光點貼圖：白芯＋彩色光暈，之後全部用 lighter 疊加 */
+  function sprite(c){
+    if(sprites[c])return sprites[c];
+    const s=document.createElement('canvas');s.width=s.height=64;const x=s.getContext('2d');
+    const g=x.createRadialGradient(32,32,0,32,32,32);
+    g.addColorStop(0,col.ink);g.addColorStop(0.13,c);g.addColorStop(0.3,c+'66');g.addColorStop(1,c+'00');
+    x.fillStyle=g;x.fillRect(0,0,64,64);return sprites[c]=s;
+  }
+  function stamp(ctx,c,x,y,r,a){ctx.globalAlpha=a;ctx.drawImage(sprite(c),x-r,y-r,r*2,r*2);}
+
+  const STYLE={year:{glow:'blue',line:'blue'},greet:{glow:'gold',line:'gold'},brand:{glow:'blue',line:'ink'}};
+  let W=0,H=0,D=1,L,pts=[],stars=[];
+  let state='idle',t=0,drawn=0,last=null,parts=[],rockets=[],nextFire=0,shot=0;
+  let R=Card.rng(2027);
+
+  function size(c){c.width=Math.round(W*D);c.height=Math.round(H*D);c.getContext('2d').setTransform(D,0,0,D,0,0);}
+  function resize(){
+    const w=innerWidth,h=innerHeight,d=Math.min(2,devicePixelRatio||1);
+    if(w===W&&h===H&&d===D)return;
+    W=w;H=h;D=d;[fx,main,ink].forEach(size);
+    L=Card.layout(W,H,!!name);pts=Card.buildPoints(L);
+    const r=Card.rng(7);stars=Array.from({length:Math.round(W*H/6500)},()=>({x:r()*W,y:r()*H,s:r()*1.1+0.3,p:r()*6.28}));
+    drawn=0;parts=[];rockets=[];
+    if(state==='static')renderStatic();
+  }
+
+  /* 已寫出的字累積在 ink 畫布，每點只畫一次 */
+  function writeUpTo(time){
+    I.globalCompositeOperation='lighter';I.lineCap='round';
+    while(drawn<pts.length&&pts[drawn].t<=time){
+      const p=pts[drawn],st=STYLE[p.phase],s=p.size;
+      stamp(I,col[st.glow],p.x,p.y,Math.max(5,s*0.085),p.phase==='brand'?0.3:0.34);
+      if(p.phase==='greet'&&drawn%3===0)stamp(I,col.red,p.x,p.y,s*0.16,0.11);
+      if(!p.first){const a=pts[drawn-1];I.globalAlpha=0.6;I.strokeStyle=col[st.line];I.lineWidth=Math.max(1,s*0.014);I.beginPath();I.moveTo(a.x,a.y);I.lineTo(p.x,p.y);I.stroke();}
+      I.globalAlpha=0.95;I.fillStyle=col.ink;I.beginPath();I.arc(p.x,p.y,Math.max(0.8,s*0.0105),0,6.2832);I.fill();
+      drawn++;
+    }
+    I.globalAlpha=1;
+  }
+
+  const HUES=['gold','blue','uv','green','rose','gold'];
+  function burst(x,y,hue,power){
+    const n=Math.round(power>1?120:92);
+    for(let i=0;i<n;i++){
+      const a=i/n*6.2832+R()*0.12, ring=i%3===0?0.55:1, v=power*Math.min(W,H)*0.36*ring*(0.82+R()*0.26);
+      parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,age:0,life:1.6+R()*1.3,c:i%3===0?'ink':hue,r:(2.6+R()*3)*(W>700?1.4:1)});
+    }
+    parts.push({x,y,vx:0,vy:0,age:0,life:0.5,c:hue,r:Math.min(W,H)*0.16});
+  }
+  function launch(x,y,hue,power){rockets.push({x0:L.emitter.x,y0:L.emitter.y,x,y,hue,power,age:0,dur:0.62});}
+  const SHOW=[[0.0,0.13,0.13,'gold',0.85],[0.22,0.9,0.22,'blue',0.85],[0.55,0.84,0.065,'uv',0.65],[0.95,0.06,0.47,'green',0.75],[1.25,0.95,0.55,'rose',0.75],[1.7,0.05,0.67,'gold',0.65]];
+  function stepFx(dt){
+    F.globalCompositeOperation='destination-out';F.fillStyle=V('--c-bg');F.globalAlpha=1-Math.pow(0.0009,dt*1.7);F.fillRect(0,0,W,H);
+    F.globalCompositeOperation='lighter';
+    for(let i=rockets.length-1;i>=0;i--){
+      const k=rockets[i];k.age+=dt;const u=Math.min(1,k.age/k.dur),e=1-(1-u)*(1-u);
+      stamp(F,col[k.hue],k.x0+(k.x-k.x0)*e,k.y0+(k.y-k.y0)*e,7,0.9);
+      if(u>=1){burst(k.x,k.y,k.hue,k.power);rockets.splice(i,1);}
+    }
+    for(let i=parts.length-1;i>=0;i--){
+      const p=parts[i];p.age+=dt;if(p.age>p.life){parts.splice(i,1);continue;}
+      const drag=Math.pow(0.16,dt);p.vx*=drag;p.vy=p.vy*drag+(p.vx||p.vy?46*dt:0);p.x+=p.vx*dt;p.y+=p.vy*dt;
+      const f=1-p.age/p.life, tw=p.age>p.life*0.55?0.55+0.45*Math.sin(p.age*38+i):1;
+      stamp(F,col[p.c]||col.ink,p.x,p.y,p.r*(0.5+0.5*f),Math.max(0,f*tw)*(p.r>30?0.55:0.9));
+    }
+    F.globalAlpha=1;
+  }
+
+  function beam(x0,y0,x1,y1,c,w,a){
+    M.lineCap='round';M.strokeStyle=c;
+    for(const [k,al] of [[9,0.07],[4,0.16],[1.6,0.5]]){M.globalAlpha=a*al;M.lineWidth=w*k;M.beginPath();M.moveTo(x0,y0);M.lineTo(x1,y1);M.stroke();}
+    M.globalAlpha=a*0.9;M.strokeStyle=col.ink;M.lineWidth=w*0.6;M.beginPath();M.moveTo(x0,y0);M.lineTo(x1,y1);M.stroke();
+  }
+  function drawMain(time,now){
+    M.globalCompositeOperation='source-over';M.globalAlpha=1;M.clearRect(0,0,W,H);
+    M.globalCompositeOperation='lighter';
+    M.fillStyle=col.ink;for(const s of stars){M.globalAlpha=0.12+0.22*(0.5+0.5*Math.sin(now*1.3+s.p));M.fillRect(s.x,s.y,s.s,s.s);}
+    const e=L.emitter;
+    if(state==='idle'){
+      const br=0.5+0.5*Math.sin(now*2.4), top=H*0.2, foot=H*0.71;
+      const g=M.createLinearGradient(0,foot,0,top);g.addColorStop(0,col.blue);g.addColorStop(1,col.blue+'00');
+      beam(W/2,foot,W/2,top,g,1.2+br*0.6,0.55+br*0.45);
+      stamp(M,col.blue,W/2,H*0.45,34+br*20,0.75);
+      stamp(M,col.blue,W/2,foot,22,0.9);
+      return;
+    }
+    M.globalAlpha=1;M.setTransform(1,0,0,1,0,0);M.drawImage(ink,0,0);M.setTransform(D,0,0,D,0,0);
+    const rest=time>Card.WRITE_END;
+    if(time<Card.WRITE_END+0.5){
+      let h;
+      if(time<pts[0].t){const u=Math.min(1,time/0.45);h={x:e.x+(pts[0].x-e.x)*u,y:e.y+(pts[0].y-e.y)*u};}
+      else h=pts[Math.max(0,drawn-1)];
+      const fade=rest?Math.max(0,1-(time-Card.WRITE_END)/0.5):1, c=col[STYLE[h.phase||'year'].glow];
+      beam(e.x,e.y,h.x,h.y,c,1.3,fade);
+      stamp(M,c,h.x,h.y,30,fade);stamp(M,col.ink,h.x,h.y,9,fade);stamp(M,c,e.x,e.y,20,fade*0.8);
+      for(let i=Math.max(0,drawn-14);i<drawn;i++)stamp(M,c,pts[i].x,pts[i].y,9,(i-drawn+15)/15*fade);
+      for(let i=0;i<5&&!rest;i++)stamp(M,col.gold,h.x+(Math.random()-0.5)*34,h.y+(Math.random()-0.3)*30,2+Math.random()*3,0.9);
+    }
+    /* 寫完後：星芒閃爍＋一道掃過字面的高光 */
+    if(drawn>20){
+      for(let i=0;i<22;i++){const k=(i*97+Math.floor(now*2.2+i*0.37)*131)%drawn,a=Math.sin(((now*2.2+i*0.37)%1)*Math.PI),p=pts[k];stamp(M,col.ink,p.x,p.y,3+a*6,a*0.75);}
+    }
+    if(rest&&!reduce){
+      const sx=((time-Card.WRITE_END)%4.2)/1.6*(W+300)-150;
+      if(sx<W+100)for(let i=0;i<pts.length;i+=2){const p=pts[i],d=Math.abs(p.x+(p.y-H/2)*0.35-sx);if(d<46)stamp(M,col.ink,p.x,p.y,7,(1-d/46)*0.5);}
+    }
+    M.globalAlpha=1;
+  }
+
+  function reset(){t=0;drawn=0;parts=[];rockets=[];shot=0;nextFire=2.6;R=Card.rng(2027);[F,I].forEach(c=>{c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,fx.width,fx.height);c.restore();});}
+  function play(){
+    reset();document.body.classList.remove('idle','said');
+    if(reduce){state='static';renderStatic();return;}
+    state='play';
+  }
+  /* 固定一幀：字已寫完＋煙火綻放 */
+  function renderStatic(){
+    reset();writeUpTo(99);
+    const when=[0.55,0.9,0.3,0.75,1.0,0.45];
+    const order=SHOW.map((s,i)=>({s,age:when[i]})).sort((a,b)=>b.age-a.age);
+    let clock=order[0].age;
+    for(let i=0;i<order.length;i++){
+      const {s,age}=order[i];burst(s[1]*W,s[2]*H,s[3],s[4]);
+      const until=i+1<order.length?order[i+1].age:0;
+      while(clock>until+1e-6){const d=Math.min(1/60,clock-until);stepFx(d);clock-=d;}
+    }
+    t=Card.WRITE_END+2.6;drawMain(t,1.3);
+    document.body.classList.remove('idle');document.body.classList.add('said');
+    if(STATIC)document.body.classList.add('static');
+  }
+
+  function frame(ms){
+    const now=ms/1000,dt=last===null?0.016:Math.min(0.05,now-last);last=now;
+    if(state==='play'){
+      t+=dt;writeUpTo(t);
+      const since=t-Card.WRITE_END;
+      if(since>=0){
+        while(shot<SHOW.length&&since>=SHOW[shot][0]){const s=SHOW[shot++];launch(s[1]*W,s[2]*H,s[3],s[4]);}
+        if(since>0.9)document.body.classList.add('said');
+        if(since>nextFire){const left=R()<0.5;launch((left?0.08+R()*0.3:0.62+R()*0.3)*W,(0.08+R()*0.35)*H,HUES[Math.floor(R()*HUES.length)],0.6+R()*0.3);nextFire=since+1.3+R()*1.2;}
+      }
+      stepFx(dt);
+    }
+    if(state!=='static'){drawMain(t,now);requestAnimationFrame(frame);}
+    else last=null;
+  }
+
+  function tap(){
+    if(state==='idle')play();
+    else if(state==='static'){if(!STATIC&&!reduce){play();requestAnimationFrame(frame);}}
+    else if(t>Card.WRITE_END+1)play();
+  }
+  document.addEventListener('click',tap);
+  document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.id!=='start'){e.preventDefault();tap();}});
+  addEventListener('resize',()=>{resize();if(state==='play')writeUpTo(t);});
+  resize();
+  if(reduce)document.querySelector('#msg .again').hidden=true;
+  if(STATIC){state='static';renderStatic();}
+  else requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
